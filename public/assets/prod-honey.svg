@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 480" width="640" height="480">
+  <rect width="640" height="480" fill="#F6F8FC" />
+  <circle cx="320" cy="215" r="132" fill="#FEF3C7" />
+  <circle cx="320" cy="215" r="102" fill="#FFFFFF" stroke="#D97706" stroke-opacity="0.22" stroke-width="2" />
+  <g transform="translate(320, 215)">
+    <polygon points="-28,-24 28,-24 34,12 22,42 -22,42 -34,12" fill="#F59E0B" stroke="#92400E" stroke-width="3"/><rect x="-20" y="-40" width="40" height="16" rx="4" fill="#3B006B"/>
+  </g>
+  <text x="320" y="392" text-anchor="middle" font-family="system-ui, -apple-system, sans-serif" font-size="23" font-weight="700" fill="#1A1D21">Saffron Honey</text>
+  <text x="320" y="422" text-anchor="middle" font-family="system-ui, -apple-system, sans-serif" font-size="12" font-weight="700" fill="#D97706" letter-spacing="2.5">GROCERIES</text>
+</svg>

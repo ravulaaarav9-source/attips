@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 480" width="640" height="480">
+  <rect width="640" height="480" fill="#F6F8FC" />
+  <circle cx="320" cy="215" r="132" fill="#DCFCE7" />
+  <circle cx="320" cy="215" r="102" fill="#FFFFFF" stroke="#0C831F" stroke-opacity="0.22" stroke-width="2" />
+  <g transform="translate(320, 215)">
+    <path d="M-12 40 C-46 16, -40 -34, -6 -46 C24 -26, 20 18, -12 40 Z" fill="#16A34A" stroke="#14532D" stroke-width="3"/><path d="M16 38 C50 14, 46 -26, 18 -38 C-8 -18, -4 18, 16 38 Z" fill="#22C55E" stroke="#14532D" stroke-width="3"/>
+  </g>
+  <text x="320" y="392" text-anchor="middle" font-family="system-ui, -apple-system, sans-serif" font-size="23" font-weight="700" fill="#1A1D21">Baby Spinach</text>
+  <text x="320" y="422" text-anchor="middle" font-family="system-ui, -apple-system, sans-serif" font-size="12" font-weight="700" fill="#0C831F" letter-spacing="2.5">VEGETABLES</text>
+</svg>

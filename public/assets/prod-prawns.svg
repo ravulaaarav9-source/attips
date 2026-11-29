@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 480" width="640" height="480">
+  <rect width="640" height="480" fill="#F6F8FC" />
+  <circle cx="320" cy="215" r="132" fill="#FFEDD5" />
+  <circle cx="320" cy="215" r="102" fill="#FFFFFF" stroke="#EA580C" stroke-opacity="0.22" stroke-width="2" />
+  <g transform="translate(320, 215)">
+    <path d="M-24 22 C-38 -10, -8 -38, 24 -22 C40 -14, 36 12, 14 12" fill="none" stroke="#F97316" stroke-width="16" stroke-linecap="round"/>
+  </g>
+  <text x="320" y="392" text-anchor="middle" font-family="system-ui, -apple-system, sans-serif" font-size="23" font-weight="700" fill="#1A1D21">Coastal King Prawns</text>
+  <text x="320" y="422" text-anchor="middle" font-family="system-ui, -apple-system, sans-serif" font-size="12" font-weight="700" fill="#EA580C" letter-spacing="2.5">MEAT</text>
+</svg>

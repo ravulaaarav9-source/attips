@@ -1,0 +1,407 @@
+"use client";
+
+import { useCallback, useEffect, useState } from "react";
+import { Download, RefreshCw, TrendingUp, Users } from "lucide-react";
+import { PortalGate } from "@/components/PortalGate";
+import { useStore } from "@/context/StoreContext";
+
+interface StaffMember {
+  user_id: string;
+  full_name: string;
+  role: string;
+  employee_code: string;
+  department: string;
+  shift: string;
+  vehicle_info: string | null;
+  is_available: number;
+}
+
+interface ManagerOrder {
+  id: string;
+  order_number: string;
+  customer_name: string;
+  customer_phone: string;
+  delivery_address: string;
+  total_amount: number;
+  order_status: string;
+  assigned_employee_id: string | null;
+  assigned_delivery_id: string | null;
+  delivery_assignment_status: string | null;
+  created_at: string;
+  items: Array<{ product_name: string; quantity: number }>;
+}
+
+interface ManagerProduct {
+  id: string;
+  name: string;
+  category_name: string;
+  price: number;
+  unit: string;
+  is_active: number;
+  quantity_available: number;
+}
+
+interface CabRow {
+  id: string;
+  booking_code: string;
+  customer_name: string;
+  customer_phone: string;
+  pickup_location: string;
+  destination: string;
+  ride_type: string;
+  estimated_fare: number;
+  status: string;
+  driver_name: string | null;
+  driver_phone: string | null;
+}
+
+function ManagerWorkspace() {
+  const { showToast } = useStore();
+  const [tab, setTab] = useState<"orders" | "inventory" | "staff" | "cabs">("orders");
+  const [orders, setOrders] = useState<ManagerOrder[]>([]);
+  const [products, setProducts] = useState<ManagerProduct[]>([]);
+  const [staff, setStaff] = useState<StaffMember[]>([]);
+  const [cabs, setCabs] = useState<CabRow[]>([]);
+  const [dailyStats, setDailyStats] = useState({ revenue: 0, orders: 0 });
+  const [stockDraft, setStockDraft] = useState<Record<string, number>>({});
+
+  const loadAll = useCallback(async () => {
+    const [oRes, pRes, sRes, aRes, cRes] = await Promise.all([
+      fetch("/api/orders", { cache: "no-store" }),
+      fetch("/api/products?includeInactive=1", { cache: "no-store" }),
+      fetch("/api/admin/staff", { cache: "no-store" }),
+      fetch("/api/analytics", { cache: "no-store" }),
+      fetch("/api/cabs", { cache: "no-store" }),
+    ]);
+
+    if (oRes.ok) setOrders((await oRes.json()).orders || []);
+    if (pRes.ok) {
+      const list = (await pRes.json()).products || [];
+      setProducts(list);
+      const d: Record<string, number> = {};
+      for (const p of list) d[p.id] = p.quantity_available;
+      setStockDraft(d);
+    }
+    if (sRes.ok) setStaff((await sRes.json()).staff || []);
+    if (aRes.ok) setDailyStats((await aRes.json()).revenue?.daily || { revenue: 0, orders: 0 });
+    if (cRes.ok) setCabs((await cRes.json()).bookings || []);
+  }, []);
+
+  useEffect(() => {
+    loadAll();
+  }, [loadAll]);
+
+  const employees = staff.filter((s) => s.role === "employee");
+  const riders = staff.filter((s) => s.role === "delivery");
+
+  const updateOrder = async (orderId: string, patch: Record<string, unknown>) => {
+    const res = await fetch(`/api/orders/${orderId}`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(patch),
+    });
+    if (res.ok) {
+      showToast("Order updated");
+      loadAll();
+    } else {
+      showToast((await res.json()).error || "Failed to update order");
+    }
+  };
+
+  const updateAvailability = async (productId: string, isActive: number, qty: number) => {
+    const res = await fetch(`/api/products/${productId}`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ is_active: Boolean(isActive), quantity_available: qty }),
+    });
+    if (res.ok) {
+      showToast("Availability & inventory updated");
+      loadAll();
+    }
+  };
+
+  const updateCab = async (cabId: string, status: string, driverName: string, driverPhone: string) => {
+    const res = await fetch(`/api/cabs/${cabId}`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ status, driver_name: driverName, driver_phone: driverPhone }),
+    });
+    if (res.ok) {
+      showToast("Cab dispatch updated");
+      loadAll();
+    }
+  };
+
+  const exportCsvReport = () => {
+    const header = "OrderNumber,Customer,Phone,Amount,Status,Date\n";
+    const rows = orders
+      .map(
+        (o) =>
+          `"${o.order_number}","${o.customer_name}","${o.customer_phone}",${o.total_amount},"${o.order_status}","${o.created_at}"`
+      )
+      .join("\n");
+    const blob = new Blob([header + rows], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `attips-operations-${new Date().toISOString().slice(0, 10)}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
+  return (
+    <div className="space-y-6">
+      {/* Daily KPI Bar */}
+      <div className="grid sm:grid-cols-4 gap-4">
+        <div className="bg-[#FFFFFF] border border-[#E5E8F0] rounded-2xl p-5">
+          <div className="text-xs text-[#64748B]">Today&apos;s Revenue</div>
+          <div className="text-3xl font-bold text-[#3B006B] mt-1">
+            ₹{Number(dailyStats.revenue || 0).toFixed(0)}
+          </div>
+        </div>
+        <div className="bg-[#FFFFFF] border border-[#E5E8F0] rounded-2xl p-5">
+          <div className="text-xs text-[#64748B]">Today&apos;s Orders</div>
+          <div className="text-3xl font-bold text-[#3B006B] mt-1">
+            {dailyStats.orders || 0}
+          </div>
+        </div>
+        <div className="bg-[#FFFFFF] border border-[#E5E8F0] rounded-2xl p-5">
+          <div className="text-xs text-[#64748B]">Pending / Active Orders</div>
+          <div className="text-3xl font-bold text-[#3B006B] mt-1">
+            {orders.filter((o) => !["delivered", "cancelled"].includes(o.order_status)).length}
+          </div>
+        </div>
+        <div className="bg-[#FFFFFF] border border-[#E5E8F0] rounded-2xl p-5 flex flex-col justify-between">
+          <div className="text-xs text-[#64748B] flex items-center gap-1">
+            <TrendingUp className="w-3.5 h-3.5 text-[#0C831F]" />
+            <span>Operational Report</span>
+          </div>
+          <button
+            onClick={exportCsvReport}
+            className="mt-2 inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-full bg-[#3B006B] text-[#FFFFFF] text-xs font-bold cursor-pointer"
+          >
+            <Download className="w-3.5 h-3.5 text-[#0C831F]" />
+            <span>Export CSV</span>
+          </button>
+        </div>
+      </div>
+
+      {/* Tabs */}
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex flex-wrap gap-2">
+          {[
+            { id: "orders", label: `Orders & Dispatch (${orders.length})` },
+            { id: "inventory", label: `Product Availability (${products.length})` },
+            { id: "staff", label: `Team Monitor (${employees.length + riders.length})` },
+            { id: "cabs", label: `Cab Dispatch (${cabs.length})` },
+          ].map((t) => (
+            <button
+              key={t.id}
+              onClick={() => setTab(t.id as typeof tab)}
+              className={`px-4 py-2 rounded-full text-xs font-bold cursor-pointer ${
+                tab === t.id
+                  ? "bg-[#3B006B] text-[#FFFFFF]"
+                  : "bg-white border border-[#E5E8F0] text-[#1A1D21]"
+              }`}
+            >
+              {t.label}
+            </button>
+          ))}
+        </div>
+        <button
+          onClick={loadAll}
+          className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-white border border-[#E5E8F0] text-xs font-semibold cursor-pointer"
+        >
+          <RefreshCw className="w-3.5 h-3.5" />
+          <span>Refresh</span>
+        </button>
+      </div>
+
+      {tab === "orders" && (
+        <div className="space-y-4">
+          {orders.map((ord) => (
+            <div key={ord.id} className="bg-[#FFFFFF] border border-[#E5E8F0] rounded-2xl p-5 space-y-4">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div>
+                  <div className="font-bold text-lg text-[#3B006B]">{ord.order_number}</div>
+                  <div className="text-xs text-[#64748B]">
+                    {ord.customer_name} ({ord.customer_phone}) • {ord.delivery_address}
+                  </div>
+                </div>
+                <div className="text-right">
+                  <div className="font-bold text-lg text-[#3B006B]">₹{ord.total_amount}</div>
+                  <span className="px-2.5 py-0.5 rounded-full bg-[#F4F6FB] border border-[#0C831F] text-[10px] font-bold uppercase text-[#3B006B]">
+                    {ord.order_status.replace(/_/g, " ")}
+                    {ord.delivery_assignment_status ? ` • Rider: ${ord.delivery_assignment_status}` : ""}
+                  </span>
+                </div>
+              </div>
+
+              <div className="text-xs text-[#64748B]">
+                Items: {ord.items.map((i) => `${i.product_name} ×${i.quantity}`).join(", ")}
+              </div>
+
+              <div className="grid sm:grid-cols-2 gap-3 pt-2 border-t border-[#E5E8F0]">
+                <div>
+                  <label className="block text-[11px] font-semibold mb-1">Order Status</label>
+                  <select
+                    value={ord.order_status}
+                    onChange={(e) => updateOrder(ord.id, { order_status: e.target.value })}
+                    className="w-full px-3 py-2 rounded-xl bg-white border border-[#E5E8F0] text-xs"
+                  >
+                    <option value="pending">Pending</option>
+                    <option value="approved">Approved</option>
+                    <option value="preparing">Preparing</option>
+                    <option value="ready_for_pickup">Ready for Pickup</option>
+                    <option value="out_for_delivery">Out for Delivery</option>
+                    <option value="delivered">Delivered</option>
+                    <option value="cancelled">Cancelled</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label className="block text-[11px] font-semibold mb-1">Assign Delivery Partner</label>
+                  <select
+                    value={ord.assigned_delivery_id || ""}
+                    onChange={(e) => updateOrder(ord.id, { assigned_delivery_id: e.target.value })}
+                    className="w-full px-3 py-2 rounded-xl bg-white border border-[#E5E8F0] text-xs"
+                  >
+                    <option value="">Unassigned</option>
+                    {riders.map((r) => (
+                      <option key={r.user_id} value={r.user_id}>
+                        {r.full_name} ({r.vehicle_info || r.employee_code})
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+
+      {tab === "inventory" && (
+        <div className="bg-[#FFFFFF] border border-[#E5E8F0] rounded-3xl overflow-x-auto">
+          <table className="w-full text-left text-xs">
+            <thead className="bg-[#F4F6FB] text-[#3B006B] uppercase">
+              <tr>
+                <th className="p-4">Product</th>
+                <th className="p-4">Category</th>
+                <th className="p-4">Price</th>
+                <th className="p-4">Status</th>
+                <th className="p-4">Stock Qty</th>
+                <th className="p-4">Save</th>
+              </tr>
+            </thead>
+            <tbody>
+              {products.map((p) => (
+                <tr key={p.id} className="border-t border-[#E5E8F0]">
+                  <td className="p-4 font-semibold">
+                    {p.name} ({p.unit})
+                  </td>
+                  <td className="p-4">{p.category_name}</td>
+                  <td className="p-4">₹{p.price}</td>
+                  <td className="p-4">
+                    <button
+                      onClick={() => updateAvailability(p.id, p.is_active ? 0 : 1, stockDraft[p.id] ?? p.quantity_available)}
+                      className={`px-3 py-1 rounded-full font-bold cursor-pointer ${
+                        p.is_active ? "bg-emerald-100 text-emerald-800" : "bg-red-100 text-red-700"
+                      }`}
+                    >
+                      {p.is_active ? "Available" : "Hidden"}
+                    </button>
+                  </td>
+                  <td className="p-4">
+                    <input
+                      type="number"
+                      min={0}
+                      value={stockDraft[p.id] ?? p.quantity_available}
+                      onChange={(e) => setStockDraft((prev) => ({ ...prev, [p.id]: Number(e.target.value) }))}
+                      className="w-24 px-2.5 py-1.5 rounded-lg border border-[#E5E8F0] bg-white"
+                    />
+                  </td>
+                  <td className="p-4">
+                    <button
+                      onClick={() => updateAvailability(p.id, p.is_active, stockDraft[p.id] ?? p.quantity_available)}
+                      className="px-3.5 py-1.5 rounded-full bg-[#3B006B] text-[#FFFFFF] font-semibold cursor-pointer"
+                    >
+                      Save Stock
+                    </button>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+
+      {tab === "staff" && (
+        <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
+          {staff
+            .filter((s) => s.role === "employee" || s.role === "delivery")
+            .map((s) => (
+              <div key={s.user_id} className="bg-[#FFFFFF] border border-[#E5E8F0] rounded-2xl p-5 space-y-2">
+                <div className="flex items-center justify-between">
+                  <span className="font-bold text-sm text-[#3B006B]">{s.full_name}</span>
+                  <span className="px-2.5 py-0.5 rounded-full bg-[#F4F6FB] text-[10px] font-bold uppercase text-[#3B006B]">
+                    {s.role}
+                  </span>
+                </div>
+                <div className="text-xs text-[#64748B] flex items-center gap-1.5">
+                  <Users className="w-3.5 h-3.5 text-[#3B006B]" />
+                  <span>{s.employee_code} • {s.department}</span>
+                </div>
+                <div className="text-xs text-[#64748B]">Shift: {s.shift}</div>
+                {s.vehicle_info && <div className="text-xs text-[#3B006B]">{s.vehicle_info}</div>}
+              </div>
+            ))}
+        </div>
+      )}
+
+      {tab === "cabs" && (
+        <div className="space-y-3">
+          {cabs.map((cab) => (
+            <div key={cab.id} className="bg-[#FFFFFF] border border-[#E5E8F0] rounded-2xl p-5 flex flex-wrap items-center justify-between gap-4">
+              <div>
+                <div className="font-bold text-sm text-[#3B006B]">
+                  {cab.booking_code} • {cab.customer_name} ({cab.customer_phone})
+                </div>
+                <div className="text-xs text-[#64748B]">
+                  {cab.pickup_location} → {cab.destination} ({cab.ride_type} • Est. ₹{cab.estimated_fare})
+                </div>
+              </div>
+              <div className="flex flex-wrap items-center gap-2">
+                <select
+                  value={cab.status}
+                  onChange={(e) =>
+                    updateCab(cab.id, e.target.value, cab.driver_name || "Assigned Chauffeur", cab.driver_phone || "+919848055112")
+                  }
+                  className="px-3 py-1.5 rounded-xl bg-white border border-[#E5E8F0] text-xs"
+                >
+                  <option value="requested">Requested</option>
+                  <option value="confirmed">Confirmed</option>
+                  <option value="driver_assigned">Driver Assigned</option>
+                  <option value="in_progress">In Progress</option>
+                  <option value="completed">Completed</option>
+                  <option value="cancelled">Cancelled</option>
+                </select>
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
+export default function ManagerPage() {
+  return (
+    <PortalGate
+      allowedRoles={["manager", "admin"]}
+      title="Manager Operations Dashboard"
+      subtitle="Order approval, team assignment, delivery monitoring, and inventory control"
+    >
+      {() => <ManagerWorkspace />}
+    </PortalGate>
+  );
+}

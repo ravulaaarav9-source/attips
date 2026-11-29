@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 480" width="640" height="480">
+  <defs>
+    <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#E07A00" />
+      <stop offset="100%" stop-color="#B45309" />
+    </linearGradient>
+  </defs>
+  <rect width="640" height="480" rx="28" fill="url(#bg)" />
+  <circle cx="320" cy="195" r="115" fill="#FFFFFF" fill-opacity="0.18" />
+  <circle cx="320" cy="195" r="88" fill="#FFFFFF" fill-opacity="0.94" />
+  <g transform="translate(320, 195)">
+    <path d="M-34 -18 L34 -18 L40 46 L-40 46 Z" fill="#FEF3C7" stroke="#92400E" stroke-width="3.5"/>
+          <rect x="-24" y="-40" width="48" height="22" rx="6" fill="#F59E0B" stroke="#92400E" stroke-width="3"/>
+          <circle cx="0" cy="14" r="12" fill="#0C831F"/>
+  </g>
+  <text x="320" y="365" text-anchor="middle" font-family="system-ui, -apple-system, sans-serif" font-size="30" font-weight="800" fill="#FFFFFF">Daily Groceries</text>
+  <text x="320" y="400" text-anchor="middle" font-family="system-ui, -apple-system, sans-serif" font-size="14" font-weight="600" fill="#FEF3C7" letter-spacing="2">RICE, ATTA, OILS &amp; SPICES</text>
+</svg>

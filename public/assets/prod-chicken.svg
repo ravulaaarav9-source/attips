@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 480" width="640" height="480">
+  <rect width="640" height="480" fill="#F6F8FC" />
+  <circle cx="320" cy="215" r="132" fill="#FFE4E6" />
+  <circle cx="320" cy="215" r="102" fill="#FFFFFF" stroke="#E11D48" stroke-opacity="0.22" stroke-width="2" />
+  <g transform="translate(320, 215)">
+    <ellipse cx="0" cy="4" rx="50" ry="32" fill="#FECDD3" stroke="#9F1239" stroke-width="3"/><circle cx="-16" cy="2" r="14" fill="#FB7185"/><circle cx="18" cy="6" r="12" fill="#FB7185"/>
+  </g>
+  <text x="320" y="392" text-anchor="middle" font-family="system-ui, -apple-system, sans-serif" font-size="23" font-weight="700" fill="#1A1D21">Chicken Curry Cut</text>
+  <text x="320" y="422" text-anchor="middle" font-family="system-ui, -apple-system, sans-serif" font-size="12" font-weight="700" fill="#E11D48" letter-spacing="2.5">MEAT</text>
+</svg>

@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 480" width="640" height="480">
+  <rect width="640" height="480" fill="#F6F8FC" />
+  <circle cx="320" cy="215" r="132" fill="#E0F2FE" />
+  <circle cx="320" cy="215" r="102" fill="#FFFFFF" stroke="#0284C7" stroke-opacity="0.22" stroke-width="2" />
+  <g transform="translate(320, 215)">
+    <path d="M-46 0 Q0 -40 44 0 Q0 40 -46 0 Z" fill="#38BDF8" stroke="#0369A1" stroke-width="3"/><circle cx="24" cy="-6" r="4" fill="#0F172A"/><path d="M-46 0 L-62 -16 L-58 0 L-62 16 Z" fill="#0284C7"/>
+  </g>
+  <text x="320" y="392" text-anchor="middle" font-family="system-ui, -apple-system, sans-serif" font-size="23" font-weight="700" fill="#1A1D21">Fresh Rohu Steaks</text>
+  <text x="320" y="422" text-anchor="middle" font-family="system-ui, -apple-system, sans-serif" font-size="12" font-weight="700" fill="#0284C7" letter-spacing="2.5">MEAT</text>
+</svg>

@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 480" width="640" height="480">
+  <defs>
+    <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#3B006B" />
+      <stop offset="100%" stop-color="#5E17EB" />
+    </linearGradient>
+  </defs>
+  <rect width="640" height="480" rx="28" fill="url(#bg)" />
+  <circle cx="320" cy="195" r="115" fill="#FFFFFF" fill-opacity="0.18" />
+  <circle cx="320" cy="195" r="88" fill="#FFFFFF" fill-opacity="0.94" />
+  <g transform="translate(320, 195)">
+    <path d="M-42 -12 L42 -12 L34 38 L-34 38 Z" fill="#F8CB46" stroke="#3B006B" stroke-width="4"/>
+          <path d="M-20 -12 C-20 -42, 20 -42, 20 -12" fill="none" stroke="#0C831F" stroke-width="4.5"/>
+          <circle cx="0" cy="12" r="10" fill="#FF3269"/>
+  </g>
+  <text x="320" y="365" text-anchor="middle" font-family="system-ui, -apple-system, sans-serif" font-size="30" font-weight="800" fill="#FFFFFF">ATTIPS Express</text>
+  <text x="320" y="400" text-anchor="middle" font-family="system-ui, -apple-system, sans-serif" font-size="14" font-weight="600" fill="#F8CB46" letter-spacing="2">EVERYTHING AT YOUR FINGERTIPS</text>
+</svg>

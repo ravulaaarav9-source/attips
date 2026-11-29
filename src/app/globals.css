@@ -1,0 +1,46 @@
+@import "tailwindcss";
+
+:root {
+  --attips-plum: #3b006b;
+  --attips-plum-dark: #250046;
+  --attips-coral: #ff3269;
+  --attips-mint: #0c831f;
+  --attips-yellow: #f8cb46;
+  --attips-bg: #f4f6fb;
+  --attips-ink: #1a1d21;
+  --attips-border: #e5e8f0;
+  --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, sans-serif;
+}
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+    background-color: var(--attips-bg);
+    color: var(--attips-ink);
+  }
+
+  body {
+    background-color: var(--attips-bg);
+    color: var(--attips-ink);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+  }
+
+  h1, h2, h3, .font-serif-display {
+    font-family: var(--font-sans);
+    letter-spacing: -0.02em;
+  }
+}
+
+@keyframes fadeInSlide {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.animate-fade-slide {
+  animation: fadeInSlide 0.25s ease-out both;
+}
+
+.luxury-shadow {
+  box-shadow: 0 6px 24px -8px rgba(26, 29, 33, 0.08);
+}

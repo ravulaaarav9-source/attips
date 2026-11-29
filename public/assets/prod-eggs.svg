@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 480" width="640" height="480">
+  <rect width="640" height="480" fill="#F6F8FC" />
+  <circle cx="320" cy="215" r="132" fill="#FEF3C7" />
+  <circle cx="320" cy="215" r="102" fill="#FFFFFF" stroke="#B45309" stroke-opacity="0.22" stroke-width="2" />
+  <g transform="translate(320, 215)">
+    <ellipse cx="-22" cy="4" rx="18" ry="24" fill="#FDBA74" stroke="#9A3412" stroke-width="2.5"/><ellipse cx="18" cy="-4" rx="18" ry="24" fill="#FED7AA" stroke="#9A3412" stroke-width="2.5"/><ellipse cx="2" cy="18" rx="18" ry="24" fill="#FB923C" stroke="#9A3412" stroke-width="2.5"/>
+  </g>
+  <text x="320" y="392" text-anchor="middle" font-family="system-ui, -apple-system, sans-serif" font-size="23" font-weight="700" fill="#1A1D21">Free-Range Eggs</text>
+  <text x="320" y="422" text-anchor="middle" font-family="system-ui, -apple-system, sans-serif" font-size="12" font-weight="700" fill="#B45309" letter-spacing="2.5">MEAT</text>
+</svg>

@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 480" width="640" height="480">
+  <defs>
+    <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#0F172A" />
+      <stop offset="100%" stop-color="#3B006B" />
+    </linearGradient>
+  </defs>
+  <rect width="640" height="480" rx="28" fill="url(#bg)" />
+  <circle cx="320" cy="195" r="115" fill="#FFFFFF" fill-opacity="0.18" />
+  <circle cx="320" cy="195" r="88" fill="#FFFFFF" fill-opacity="0.94" />
+  <g transform="translate(320, 195)">
+    <path d="M-56 12 L-42 -18 L34 -18 L52 12 L58 28 L-58 28 Z" fill="#F8CB46" stroke="#0F172A" stroke-width="3.5"/>
+          <circle cx="-32" cy="30" r="12" fill="#FFFFFF" stroke="#0F172A" stroke-width="4"/>
+          <circle cx="32" cy="30" r="12" fill="#FFFFFF" stroke="#0F172A" stroke-width="4"/>
+  </g>
+  <text x="320" y="365" text-anchor="middle" font-family="system-ui, -apple-system, sans-serif" font-size="30" font-weight="800" fill="#FFFFFF">ATTIPS Cabs</text>
+  <text x="320" y="400" text-anchor="middle" font-family="system-ui, -apple-system, sans-serif" font-size="14" font-weight="600" fill="#F8CB46" letter-spacing="2">INSTANT LOCAL &amp; AIRPORT RIDES</text>
+</svg>

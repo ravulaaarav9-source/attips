@@ -1,0 +1,14 @@
+node_modules
+.next
+.netlify
+out
+.env.local
+.env*.local
+data/*.db
+data/*.db-wal
+data/*.db-shm
+data/.session_secret
+tsconfig.tsbuildinfo
+public/uploads/*
+!public/uploads/.gitkeep
+.DS_Store

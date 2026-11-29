@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 480" width="640" height="480">
+  <rect width="640" height="480" fill="#F6F8FC" />
+  <circle cx="320" cy="215" r="132" fill="#F3E8FF" />
+  <circle cx="320" cy="215" r="102" fill="#FFFFFF" stroke="#6B21A8" stroke-opacity="0.22" stroke-width="2" />
+  <g transform="translate(320, 215)">
+    <rect x="-44" y="-34" width="88" height="64" rx="10" fill="#E9D5FF" stroke="#581C87" stroke-width="3"/><line x1="-44" y1="12" x2="44" y2="12" stroke="#FF3269" stroke-width="6"/><line x1="-44" y1="22" x2="44" y2="22" stroke="#0C831F" stroke-width="4"/>
+  </g>
+  <text x="320" y="392" text-anchor="middle" font-family="system-ui, -apple-system, sans-serif" font-size="23" font-weight="700" fill="#1A1D21">Cotton Kitchen Towels</text>
+  <text x="320" y="422" text-anchor="middle" font-family="system-ui, -apple-system, sans-serif" font-size="12" font-weight="700" fill="#6B21A8" letter-spacing="2.5">GENERAL STORE</text>
+</svg>
