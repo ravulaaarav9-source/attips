@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { asBool, dbGet } from "@/lib/db-adapter";
 import { getSessionCookieConfig, signSessionToken, verifyPassword, type UserRole } from "@/lib/auth";
 import { jsonError } from "@/lib/api-helpers";
+import { checkRateLimit, getClientIp } from "@/lib/rate-limit";
 
 export async function POST(req: NextRequest) {
   try {
@@ -11,6 +12,15 @@ export async function POST(req: NextRequest) {
 
     if (!identifier || !password) {
       return jsonError("Email/phone and password are required", 400);
+    }
+
+    const ip = getClientIp(req);
+    const limit = checkRateLimit(`login:${ip}:${identifier}`, 12, 15 * 60 * 1000);
+    if (!limit.allowed) {
+      return NextResponse.json(
+        { error: "Too many login attempts. Please wait a few minutes and try again." },
+        { status: 429, headers: { "Retry-After": String(limit.retryAfterSec) } }
+      );
     }
 
     const user = await dbGet<{

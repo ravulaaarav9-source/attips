@@ -35,7 +35,15 @@ export async function GET(
     [String(product.category_id), String(product.id)]
   );
 
-  return NextResponse.json({ product, related });
+  return NextResponse.json(
+    { product, related },
+    {
+      headers: {
+        "Cache-Control": "public, max-age=15, stale-while-revalidate=120",
+        "Netlify-CDN-Cache-Control": "public, durable, max-age=30, stale-while-revalidate=300",
+      },
+    }
+  );
 }
 
 export async function PATCH(

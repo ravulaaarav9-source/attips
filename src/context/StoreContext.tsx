@@ -1,6 +1,6 @@
 "use client";
 
-import React, { createContext, useCallback, useContext, useEffect, useState } from "react";
+import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
 
 export interface CategoryItem {
   id: string;
@@ -99,6 +99,7 @@ export interface CartItem {
 interface StoreContextValue {
   settings: StoreSettings;
   categories: CategoryItem[];
+  products: ProductItem[];
   featuredProducts: ProductItem[];
   offers: OfferItem[];
   banners: BannerItem[];
@@ -113,7 +114,7 @@ interface StoreContextValue {
   updateCartQty: (productId: string, qty: number) => void;
   removeFromCart: (productId: string) => void;
   clearCart: () => void;
-  refreshStorefront: () => Promise<void>;
+  refreshStorefront: (forceFresh?: boolean) => Promise<void>;
   refreshUser: () => Promise<void>;
   logout: () => Promise<void>;
   toast: string | null;
@@ -143,10 +144,12 @@ const DEFAULT_SETTINGS: StoreSettings = {
 };
 
 const StoreContext = createContext<StoreContextValue | null>(null);
+const STOREFRONT_CACHE_KEY = "attips_sf_cache_v1";
 
 export function StoreProvider({ children }: { children: React.ReactNode }) {
   const [settings, setSettings] = useState<StoreSettings>(DEFAULT_SETTINGS);
   const [categories, setCategories] = useState<CategoryItem[]>([]);
+  const [products, setProducts] = useState<ProductItem[]>([]);
   const [featuredProducts, setFeaturedProducts] = useState<ProductItem[]>([]);
   const [offers, setOffers] = useState<OfferItem[]>([]);
   const [banners, setBanners] = useState<BannerItem[]>([]);
@@ -163,21 +166,35 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     }, 3000);
   }, []);
 
-  const refreshStorefront = useCallback(async () => {
-    try {
-      const res = await fetch("/api/storefront", { cache: "no-store" });
-      if (!res.ok) return;
-      const data = await res.json();
-      if (data.settings) setSettings(data.settings);
-      if (data.categories) setCategories(data.categories);
-      if (data.featuredProducts) setFeaturedProducts(data.featuredProducts);
-      if (data.offers) setOffers(data.offers);
-      if (data.banners) setBanners(data.banners);
-      if (data.testimonials) setTestimonials(data.testimonials);
-    } catch {
-      // Keep defaults on transient network issue
-    }
+  const applyStorefrontData = useCallback((data: Record<string, unknown>) => {
+    if (data.settings) setSettings(data.settings as StoreSettings);
+    if (Array.isArray(data.categories)) setCategories(data.categories as CategoryItem[]);
+    if (Array.isArray(data.products)) setProducts(data.products as ProductItem[]);
+    if (Array.isArray(data.featuredProducts)) setFeaturedProducts(data.featuredProducts as ProductItem[]);
+    if (Array.isArray(data.offers)) setOffers(data.offers as OfferItem[]);
+    if (Array.isArray(data.banners)) setBanners(data.banners as BannerItem[]);
+    if (Array.isArray(data.testimonials)) setTestimonials(data.testimonials as TestimonialItem[]);
   }, []);
+
+  const refreshStorefront = useCallback(
+    async (forceFresh = false) => {
+      try {
+        const url = forceFresh ? `/api/storefront?fresh=${Date.now()}` : "/api/storefront";
+        const res = await fetch(url, forceFresh ? { cache: "no-store" } : undefined);
+        if (!res.ok) return;
+        const data = await res.json();
+        applyStorefrontData(data);
+        try {
+          sessionStorage.setItem(STOREFRONT_CACHE_KEY, JSON.stringify(data));
+        } catch {
+          // Ignore quota issues
+        }
+      } catch {
+        // Keep cached/default state on transient network issue
+      }
+    },
+    [applyStorefrontData]
+  );
 
   const refreshUser = useCallback(async () => {
     try {
@@ -191,15 +208,21 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   useEffect(() => {
-    refreshStorefront();
-    refreshUser();
+    try {
+      const cachedSf = sessionStorage.getItem(STOREFRONT_CACHE_KEY);
+      if (cachedSf) applyStorefrontData(JSON.parse(cachedSf));
+    } catch {
+      // Ignore invalid cache
+    }
     try {
       const saved = localStorage.getItem("attips_cart_v1");
       if (saved) setCart(JSON.parse(saved));
     } catch {
       // Ignore invalid localStorage
     }
-  }, [refreshStorefront, refreshUser]);
+    refreshStorefront();
+    refreshUser();
+  }, [applyStorefrontData, refreshStorefront, refreshUser]);
 
   useEffect(() => {
     try {
@@ -276,33 +299,60 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   const cartCount = cart.reduce((acc, item) => acc + item.quantity, 0);
   const cartSubtotal = Number(cart.reduce((acc, item) => acc + item.price * item.quantity, 0).toFixed(2));
 
+  const contextValue = useMemo<StoreContextValue>(
+    () => ({
+      settings,
+      categories,
+      products,
+      featuredProducts,
+      offers,
+      banners,
+      testimonials,
+      user,
+      cart,
+      cartCount,
+      cartSubtotal,
+      cartOpen,
+      setCartOpen,
+      addToCart,
+      updateCartQty,
+      removeFromCart,
+      clearCart,
+      refreshStorefront,
+      refreshUser,
+      logout,
+      toast,
+      showToast,
+      waLink,
+    }),
+    [
+      settings,
+      categories,
+      products,
+      featuredProducts,
+      offers,
+      banners,
+      testimonials,
+      user,
+      cart,
+      cartCount,
+      cartSubtotal,
+      cartOpen,
+      addToCart,
+      updateCartQty,
+      removeFromCart,
+      clearCart,
+      refreshStorefront,
+      refreshUser,
+      logout,
+      toast,
+      showToast,
+      waLink,
+    ]
+  );
+
   return (
-    <StoreContext.Provider
-      value={{
-        settings,
-        categories,
-        featuredProducts,
-        offers,
-        banners,
-        testimonials,
-        user,
-        cart,
-        cartCount,
-        cartSubtotal,
-        cartOpen,
-        setCartOpen,
-        addToCart,
-        updateCartQty,
-        removeFromCart,
-        clearCart,
-        refreshStorefront,
-        refreshUser,
-        logout,
-        toast,
-        showToast,
-        waLink,
-      }}
-    >
+    <StoreContext.Provider value={contextValue}>
       {children}
       {toast && (
         <div className="fixed bottom-24 left-1/2 -translate-x-1/2 z-50 px-5 py-3 rounded-xl bg-[#3B006B] text-white border border-[#F8CB46]/70 shadow-xl text-xs sm:text-sm font-bold animate-fade-slide">

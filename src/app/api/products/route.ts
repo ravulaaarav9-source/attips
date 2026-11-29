@@ -51,7 +51,18 @@ export async function GET(req: NextRequest) {
     params
   );
 
-  return NextResponse.json({ products });
+  return NextResponse.json(
+    { products },
+    {
+      headers: includeInactive
+        ? { "Cache-Control": "no-store" }
+        : {
+            "Cache-Control": "public, max-age=15, stale-while-revalidate=120",
+            "Netlify-CDN-Cache-Control": "public, durable, max-age=30, stale-while-revalidate=300",
+            "Netlify-Vary": "query=category|search|featured|sort",
+          },
+    }
+  );
 }
 
 export async function POST(req: NextRequest) {

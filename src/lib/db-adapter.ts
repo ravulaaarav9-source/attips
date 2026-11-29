@@ -25,15 +25,29 @@ function getPgPool(): Pool {
     const pool = new Pool({
       connectionString: process.env.DATABASE_URL,
       ssl: { rejectUnauthorized: false },
-      max: 10,
-      idleTimeoutMillis: 20000,
-    });
-    pool.on("connect", (client: PoolClient) => {
-      client.query("SET search_path TO attips, public").catch(() => {});
+      max: 15,
+      idleTimeoutMillis: 30000,
+      connectionTimeoutMillis: 8000,
+      keepAlive: true,
     });
     globalThis.__attipsPgPool = pool;
   }
   return globalThis.__attipsPgPool;
+}
+
+const configuredClients = new WeakSet<PoolClient>();
+
+async function withPgClient<T>(fn: (client: PoolClient) => Promise<T>): Promise<T> {
+  const client = await getPgPool().connect();
+  try {
+    if (!configuredClients.has(client)) {
+      await client.query("SET search_path TO attips, public");
+      configuredClients.add(client);
+    }
+    return await fn(client);
+  } finally {
+    client.release();
+  }
 }
 
 function toPgPlaceholders(sql: string): string {
@@ -83,9 +97,10 @@ export async function dbAll<T = Record<string, unknown>>(
   params: SqlValue[] = []
 ): Promise<T[]> {
   if (isPostgresMode()) {
-    const pool = getPgPool();
-    const res = await pool.query(toPgPlaceholders(sql), toPgParams(params));
-    return res.rows as T[];
+    return withPgClient(async (client) => {
+      const res = await client.query(toPgPlaceholders(sql), toPgParams(params));
+      return res.rows as T[];
+    });
   }
   const db = getSqliteDb();
   return db.prepare(sql).all(...toSqliteParams(params)) as T[];
@@ -96,9 +111,10 @@ export async function dbGet<T = Record<string, unknown>>(
   params: SqlValue[] = []
 ): Promise<T | undefined> {
   if (isPostgresMode()) {
-    const pool = getPgPool();
-    const res = await pool.query(toPgPlaceholders(sql), toPgParams(params));
-    return res.rows[0] as T | undefined;
+    return withPgClient(async (client) => {
+      const res = await client.query(toPgPlaceholders(sql), toPgParams(params));
+      return res.rows[0] as T | undefined;
+    });
   }
   const db = getSqliteDb();
   return db.prepare(sql).get(...toSqliteParams(params)) as T | undefined;
@@ -106,8 +122,9 @@ export async function dbGet<T = Record<string, unknown>>(
 
 export async function dbRun(sql: string, params: SqlValue[] = []): Promise<void> {
   if (isPostgresMode()) {
-    const pool = getPgPool();
-    await pool.query(toPgPlaceholders(sql), toPgParams(params));
+    await withPgClient(async (client) => {
+      await client.query(toPgPlaceholders(sql), toPgParams(params));
+    });
     return;
   }
   const db = getSqliteDb();

@@ -1,20 +1,21 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import {
   ArrowRight,
   Car,
   MessageCircle,
   Star,
 } from "lucide-react";
-import { useStore, type ProductItem } from "@/context/StoreContext";
+import { useStore } from "@/context/StoreContext";
 import { ProductCard } from "@/components/ProductCard";
 
 export default function HomePage() {
   const {
     settings,
     categories,
+    products: catalogProducts,
     featuredProducts,
     banners,
     testimonials,
@@ -22,14 +23,6 @@ export default function HomePage() {
   } = useStore();
 
   const [activeTab, setActiveTab] = useState("all");
-  const [catalogProducts, setCatalogProducts] = useState<ProductItem[]>([]);
-
-  useEffect(() => {
-    fetch("/api/products", { cache: "no-store" })
-      .then((r) => (r.ok ? r.json() : { products: [] }))
-      .then((d) => setCatalogProducts(d.products || []))
-      .catch(() => {});
-  }, []);
 
   const displayProducts =
     activeTab === "all"
@@ -89,6 +82,8 @@ export default function HomePage() {
             <img
               src={heroBanner?.image_url || "/assets/hero-harvest.jpg"}
               alt="ATTIPS Express"
+              fetchPriority="high"
+              decoding="async"
               className="w-full h-56 sm:h-64 object-cover"
             />
           </div>
@@ -115,6 +110,8 @@ export default function HomePage() {
                 <img
                   src={cat.image_url}
                   alt={cat.name}
+                  loading="lazy"
+                  decoding="async"
                   className="w-full h-full object-cover group-hover:scale-105 transition-transform"
                 />
               </div>
@@ -134,6 +131,8 @@ export default function HomePage() {
               <img
                 src="/assets/hero-cab.jpg"
                 alt="Book a Cab"
+                loading="lazy"
+                decoding="async"
                 className="w-full h-full object-cover group-hover:scale-105 transition-transform"
               />
             </div>

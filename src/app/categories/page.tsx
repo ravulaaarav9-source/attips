@@ -1,22 +1,13 @@
 "use client";
 
-import { useEffect, useState } from "react";
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
-import { useStore, type ProductItem } from "@/context/StoreContext";
+import { useStore } from "@/context/StoreContext";
 import { ProductCard } from "@/components/ProductCard";
 
 export default function CategoriesPage() {
-  const { categories } = useStore();
-  const [products, setProducts] = useState<ProductItem[]>([]);
-  const [loading, setLoading] = useState(true);
-
-  useEffect(() => {
-    fetch("/api/products")
-      .then((r) => r.json())
-      .then((d) => setProducts(d.products || []))
-      .finally(() => setLoading(false));
-  }, []);
+  const { categories, products } = useStore();
+  const loading = products.length === 0;
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 py-8 space-y-10">
@@ -40,6 +31,8 @@ export default function CategoriesPage() {
               <img
                 src={cat.image_url}
                 alt={cat.name}
+                loading="lazy"
+                decoding="async"
                 className="w-full h-full object-cover group-hover:scale-105 transition-transform"
               />
             </div>

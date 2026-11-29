@@ -9,7 +9,7 @@ import { ProductCard } from "@/components/ProductCard";
 function ProductsContent() {
   const searchParams = useSearchParams();
   const router = useRouter();
-  const { categories } = useStore();
+  const { categories, products: cachedProducts } = useStore();
 
   const initialCat = searchParams.get("category") || "all";
   const initialSearch = searchParams.get("search") || "";
@@ -17,8 +17,8 @@ function ProductsContent() {
   const [selectedCat, setSelectedCat] = useState(initialCat);
   const [search, setSearch] = useState(initialSearch);
   const [sort, setSort] = useState("featured");
-  const [products, setProducts] = useState<ProductItem[]>([]);
-  const [loading, setLoading] = useState(true);
+  const [fetchedProducts, setFetchedProducts] = useState<ProductItem[] | null>(null);
+  const [loading, setLoading] = useState(false);
 
   useEffect(() => {
     setSelectedCat(searchParams.get("category") || "all");
@@ -26,17 +26,22 @@ function ProductsContent() {
   }, [searchParams]);
 
   useEffect(() => {
+    if (selectedCat === "all" && !search.trim() && sort === "featured" && cachedProducts.length > 0) {
+      setFetchedProducts(null);
+      setLoading(false);
+      return;
+    }
     let active = true;
-    setLoading(true);
+    setLoading(cachedProducts.length === 0);
     const params = new URLSearchParams();
     if (selectedCat !== "all") params.set("category", selectedCat);
     if (search.trim()) params.set("search", search.trim());
     if (sort !== "featured") params.set("sort", sort);
 
-    fetch(`/api/products?${params.toString()}`, { cache: "no-store" })
+    fetch(`/api/products?${params.toString()}`)
       .then((r) => r.json())
       .then((d) => {
-        if (active) setProducts(d.products || []);
+        if (active) setFetchedProducts(d.products || []);
       })
       .finally(() => {
         if (active) setLoading(false);
@@ -45,7 +50,9 @@ function ProductsContent() {
     return () => {
       active = false;
     };
-  }, [selectedCat, search, sort]);
+  }, [selectedCat, search, sort, cachedProducts.length]);
+
+  const products = fetchedProducts ?? cachedProducts;
 
   const handleCategoryChange = (slug: string) => {
     setSelectedCat(slug);

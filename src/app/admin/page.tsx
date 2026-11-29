@@ -203,7 +203,7 @@ function AdminWorkspace({ currentUserId }: { currentUserId: string }) {
         is_featured: true,
       });
       await loadAll();
-      await refreshStorefront();
+      await refreshStorefront(true);
     } else {
       showToast((await res.json()).error || "Failed to save product");
     }
@@ -214,7 +214,7 @@ function AdminWorkspace({ currentUserId }: { currentUserId: string }) {
     if (res.ok) {
       showToast("Product deleted");
       await loadAll();
-      await refreshStorefront();
+      await refreshStorefront(true);
     }
   };
 
@@ -252,7 +252,7 @@ function AdminWorkspace({ currentUserId }: { currentUserId: string }) {
       setEditingCatId(null);
       setCatForm({ name: "", description: "", image_url: "/assets/cat-general.jpg", display_order: "5" });
       await loadAll();
-      await refreshStorefront();
+      await refreshStorefront(true);
     } else {
       const err = await res.json().catch(() => ({}));
       showToast(err.error || "Could not save category");
@@ -267,7 +267,7 @@ function AdminWorkspace({ currentUserId }: { currentUserId: string }) {
     if (res.ok) {
       showToast("Category updated");
       await loadAll();
-      await refreshStorefront();
+      await refreshStorefront(true);
     }
   };
 
@@ -424,7 +424,7 @@ function AdminWorkspace({ currentUserId }: { currentUserId: string }) {
     if (res.ok) {
       showToast("Store & WhatsApp settings saved sitewide");
       await loadAll();
-      await refreshStorefront();
+      await refreshStorefront(true);
     }
   };
 
@@ -1177,7 +1177,7 @@ function AdminWorkspace({ currentUserId }: { currentUserId: string }) {
                     min_order_amount: "299",
                   });
                   await loadAll();
-                  await refreshStorefront();
+                  await refreshStorefront(true);
                 }
               }}
               className="grid grid-cols-2 gap-2.5"
@@ -1229,7 +1229,7 @@ function AdminWorkspace({ currentUserId }: { currentUserId: string }) {
                     onClick={async () => {
                       await fetch(`/api/admin/offers?id=${o.id}`, { method: "DELETE" });
                       await loadAll();
-                      await refreshStorefront();
+                      await refreshStorefront(true);
                     }}
                     className="text-red-600 cursor-pointer"
                   >
@@ -1263,7 +1263,7 @@ function AdminWorkspace({ currentUserId }: { currentUserId: string }) {
                     image_url: "/assets/hero-harvest.jpg",
                   });
                   await loadAll();
-                  await refreshStorefront();
+                  await refreshStorefront(true);
                 }
               }}
               className="space-y-2.5"
@@ -1298,7 +1298,7 @@ function AdminWorkspace({ currentUserId }: { currentUserId: string }) {
                     onClick={async () => {
                       await fetch(`/api/admin/banners?id=${b.id}`, { method: "DELETE" });
                       await loadAll();
-                      await refreshStorefront();
+                      await refreshStorefront(true);
                     }}
                     className="text-red-600 cursor-pointer"
                   >
@@ -1337,7 +1337,7 @@ function AdminWorkspace({ currentUserId }: { currentUserId: string }) {
                     is_active: true,
                   });
                   await loadAll();
-                  await refreshStorefront();
+                  await refreshStorefront(true);
                 } else {
                   showToast((await res.json()).error || "Could not save review");
                 }
@@ -1452,7 +1452,7 @@ function AdminWorkspace({ currentUserId }: { currentUserId: string }) {
                         await fetch(`/api/admin/testimonials?id=${t.id}`, { method: "DELETE" });
                         showToast("Customer review removed");
                         await loadAll();
-                        await refreshStorefront();
+                        await refreshStorefront(true);
                       }}
                       className="p-1.5 text-red-600 hover:bg-red-50 rounded-full cursor-pointer"
                     >

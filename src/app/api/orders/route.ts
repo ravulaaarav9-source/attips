@@ -3,6 +3,7 @@ import { asBool, asNum, dbAll, dbRun, dbTransaction, uid, type SqlValue } from "
 import { getSessionUser, signRazorpayPayload } from "@/lib/auth";
 import { checkRolePermission, getStoreSettingsMap, jsonError, requireUser } from "@/lib/api-helpers";
 import { buildWhatsAppLink, dispatchWhatsAppCloudMessage, formatWhatsAppDigits } from "@/lib/whatsapp";
+import { checkRateLimit, getClientIp } from "@/lib/rate-limit";
 
 export async function GET(req: NextRequest) {
   const auth = await requireUser();
@@ -69,6 +70,15 @@ export async function GET(req: NextRequest) {
 
 export async function POST(req: NextRequest) {
   try {
+    const ip = getClientIp(req);
+    const limit = checkRateLimit(`order_create:${ip}`, 25, 10 * 60 * 1000);
+    if (!limit.allowed) {
+      return NextResponse.json(
+        { error: "Too many orders placed recently. Please wait a moment." },
+        { status: 429, headers: { "Retry-After": String(limit.retryAfterSec) } }
+      );
+    }
+
     const body = await req.json();
     const customerName = String(body.customer_name || "").trim();
     const customerPhone = String(body.customer_phone || "").trim();

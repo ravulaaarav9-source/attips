@@ -3,6 +3,7 @@ import { dbAll, dbGet, dbRun, uid } from "@/lib/db-adapter";
 import { getSessionUser } from "@/lib/auth";
 import { checkRolePermission, getStoreSettingsMap, jsonError } from "@/lib/api-helpers";
 import { buildWhatsAppLink, dispatchWhatsAppCloudMessage, formatWhatsAppDigits } from "@/lib/whatsapp";
+import { checkRateLimit, getClientIp } from "@/lib/rate-limit";
 
 const RIDE_BASE_FARES: Record<string, number> = {
   "City Hatchback": 180,
@@ -41,6 +42,15 @@ export async function GET(req: NextRequest) {
 
 export async function POST(req: NextRequest) {
   try {
+    const ip = getClientIp(req);
+    const limit = checkRateLimit(`cab_create:${ip}`, 20, 10 * 60 * 1000);
+    if (!limit.allowed) {
+      return NextResponse.json(
+        { error: "Too many cab booking requests. Please wait a moment." },
+        { status: 429, headers: { "Retry-After": String(limit.retryAfterSec) } }
+      );
+    }
+
     const body = await req.json();
     const customerName = String(body.customer_name || "").trim();
     const customerPhone = String(body.customer_phone || "").trim();

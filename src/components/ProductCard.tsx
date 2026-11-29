@@ -1,10 +1,11 @@
 "use client";
 
+import React, { memo } from "react";
 import Link from "next/link";
 import { Minus, Plus } from "lucide-react";
 import { useStore, type ProductItem } from "@/context/StoreContext";
 
-export function ProductCard({ product }: { product: ProductItem }) {
+export const ProductCard = memo(function ProductCard({ product }: { product: ProductItem }) {
   const { cart, addToCart, updateCartQty } = useStore();
   const inCart = cart.find((i) => i.product_id === product.id);
   const outOfStock = product.quantity_available <= 0;
@@ -19,6 +20,8 @@ export function ProductCard({ product }: { product: ProductItem }) {
         <img
           src={product.image_url}
           alt={product.name}
+          loading="lazy"
+          decoding="async"
           className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
         />
         {discountPct > 0 && (
@@ -80,4 +83,4 @@ export function ProductCard({ product }: { product: ProductItem }) {
       </div>
     </article>
   );
-}
+});

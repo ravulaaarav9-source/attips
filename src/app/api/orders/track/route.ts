@@ -1,8 +1,18 @@
 import { NextRequest, NextResponse } from "next/server";
 import { dbAll, dbGet } from "@/lib/db-adapter";
 import { jsonError } from "@/lib/api-helpers";
+import { checkRateLimit, getClientIp } from "@/lib/rate-limit";
 
 export async function GET(req: NextRequest) {
+  const ip = getClientIp(req);
+  const limit = checkRateLimit(`order_track:${ip}`, 30, 10 * 60 * 1000);
+  if (!limit.allowed) {
+    return NextResponse.json(
+      { error: "Too many order lookup requests. Please wait a moment." },
+      { status: 429, headers: { "Retry-After": String(limit.retryAfterSec) } }
+    );
+  }
+
   const orderNumber = req.nextUrl.searchParams.get("orderNumber")?.trim().toUpperCase();
   const phone = req.nextUrl.searchParams.get("phone")?.trim();
 
