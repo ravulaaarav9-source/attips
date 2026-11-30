@@ -41,18 +41,20 @@ export async function PATCH(
   const nowIso = new Date().toISOString();
 
   if (user.role === "employee") {
-    if (order.assigned_employee_id !== user.id) {
-      return jsonError("You can only update orders assigned to you", 403);
+    if (!canEditOrders) {
+      return jsonError("Permission denied: Employee order edit disabled", 403);
+    }
+    if (order.assigned_employee_id && order.assigned_employee_id !== user.id) {
+      return jsonError("You can only update orders assigned to you or unassigned store orders", 403);
     }
     const nextStatus = String(body.order_status || "");
     if (!["preparing", "ready_for_pickup"].includes(nextStatus)) {
       return jsonError("Employees may only mark orders as Preparing or Ready for Pickup", 403);
     }
-    await dbRun("UPDATE orders SET order_status = ?, updated_at = ? WHERE id = ?", [
-      nextStatus,
-      nowIso,
-      id,
-    ]);
+    await dbRun(
+      "UPDATE orders SET order_status = ?, assigned_employee_id = COALESCE(assigned_employee_id, ?), updated_at = ? WHERE id = ?",
+      [nextStatus, user.id, nowIso, id]
+    );
   } else if (user.role === "delivery") {
     if (order.assigned_delivery_id !== user.id) {
       return jsonError("You can only update deliveries assigned to you", 403);

@@ -65,8 +65,8 @@ export function PortalGate({
     <div className="max-w-7xl mx-auto px-4 sm:px-6 py-8 space-y-6">
       <div className="rounded-2xl bg-gradient-to-r from-[#3B006B] to-[#5E17EB] text-white p-6 flex flex-wrap items-center justify-between gap-4">
         <div>
-          <span className="text-[11px] font-extrabold uppercase tracking-widest text-[#F8CB46]">
-            ATTIPS • {user.role.toUpperCase()}
+          <span className="text-[11px] font-extrabold tracking-widest text-[#F8CB46]">
+            attips • {user.role.toUpperCase()}
           </span>
           <h1 className="text-2xl sm:text-3xl font-black mt-0.5">{title}</h1>
           <p className="text-xs text-white/80 mt-0.5">

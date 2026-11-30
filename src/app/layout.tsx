@@ -8,9 +8,9 @@ import { StickyCartBar } from "@/components/StickyCartBar";
 import { Footer } from "@/components/Footer";
 
 export const metadata: Metadata = {
-  title: "ATTIPS — Everything at Your Fingertips",
+  title: "attips — Everything at Your Fingertips",
   description:
-    "Order fresh vegetables, groceries, meats, everyday essentials, and local cabs in seconds with ATTIPS.",
+    "Order fresh vegetables, groceries, meats, everyday essentials, and local cabs in seconds with attips.",
 };
 
 export default function RootLayout({

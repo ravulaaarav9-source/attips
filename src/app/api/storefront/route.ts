@@ -66,7 +66,7 @@ export async function GET(req: NextRequest) {
   return NextResponse.json(
     {
       settings: {
-        store_name: settings.store_name || "ATTIPS",
+        store_name: settings.store_name || "attips",
         tagline: settings.tagline || "Everything at Your Fingertips.",
         whatsapp_number: waDigits,
         whatsapp_display: settings.whatsapp_display || formatWhatsAppDisplay(waDigits),

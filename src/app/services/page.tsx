@@ -18,8 +18,12 @@ interface CabBooking {
 
 export default function ServicesPage() {
   const { user, showToast, waLink } = useStore();
-  const [customerName, setCustomerName] = useState(user?.full_name || "");
-  const [customerPhone, setCustomerPhone] = useState(user?.phone || "");
+  const [customerName, setCustomerName] = useState(
+    user?.role === "customer" ? user.full_name : ""
+  );
+  const [customerPhone, setCustomerPhone] = useState(
+    user?.role === "customer" ? user.phone || "" : ""
+  );
   const [pickup, setPickup] = useState("");
   const [destination, setDestination] = useState("");
   const [notes, setNotes] = useState("");
@@ -213,7 +217,7 @@ export default function ServicesPage() {
             <input
               value={lookupCode}
               onChange={(e) => setLookupCode(e.target.value)}
-              placeholder="CAB-401 or phone"
+              placeholder="Booking code (e.g. CAB-401) or phone"
               className="flex-1 px-3.5 py-2 rounded-xl bg-[#F4F6FB] border border-[#E5E8F0] text-sm"
             />
             <button

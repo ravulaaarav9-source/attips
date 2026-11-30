@@ -28,32 +28,55 @@ export async function PATCH(req: NextRequest) {
   try {
     const body = await req.json();
     const productId = String(body.product_id || "").trim();
-    const quantity = Math.max(0, Math.floor(Number(body.quantity_available)));
-
-    if (!productId || Number.isNaN(quantity)) {
-      return jsonError("product_id and valid quantity_available are required", 400);
+    if (!productId) {
+      return jsonError("product_id is required", 400);
     }
 
-    const existing = await dbGet<{ reorder_level: number | string }>(
-      "SELECT reorder_level FROM inventory WHERE product_id = ?",
+    const nowIso = new Date().toISOString();
+
+    if (body.is_active !== undefined) {
+      await dbRun("UPDATE products SET is_active = ?, updated_at = ? WHERE id = ?", [
+        Boolean(body.is_active),
+        nowIso,
+        productId,
+      ]);
+    }
+
+    if (body.quantity_available !== undefined || body.reorder_level !== undefined) {
+      const existing = await dbGet<{ quantity_available: number | string; reorder_level: number | string }>(
+        "SELECT quantity_available, reorder_level FROM inventory WHERE product_id = ?",
+        [productId]
+      );
+      const quantity =
+        body.quantity_available !== undefined
+          ? Math.max(0, Math.floor(Number(body.quantity_available)))
+          : asNum(existing?.quantity_available, 0);
+      if (Number.isNaN(quantity)) {
+        return jsonError("Valid quantity_available is required", 400);
+      }
+      const reorderLevel =
+        body.reorder_level !== undefined
+          ? Math.max(0, Math.floor(Number(body.reorder_level)))
+          : asNum(existing?.reorder_level, 10);
+
+      await dbRun(
+        `UPDATE inventory
+         SET quantity_available = ?,
+             reorder_level = ?,
+             updated_by = ?,
+             updated_at = ?
+         WHERE product_id = ?`,
+        [quantity, reorderLevel, auth.user.id, nowIso, productId]
+      );
+    }
+
+    const updated = await dbGet(
+      `SELECT i.*, p.is_active
+       FROM inventory i
+       JOIN products p ON p.id = i.product_id
+       WHERE i.product_id = ?`,
       [productId]
     );
-    const reorderLevel =
-      body.reorder_level !== undefined
-        ? Math.max(0, Math.floor(Number(body.reorder_level)))
-        : asNum(existing?.reorder_level, 10);
-
-    await dbRun(
-      `UPDATE inventory
-       SET quantity_available = ?,
-           reorder_level = ?,
-           updated_by = ?,
-           updated_at = ?
-       WHERE product_id = ?`,
-      [quantity, reorderLevel, auth.user.id, new Date().toISOString(), productId]
-    );
-
-    const updated = await dbGet("SELECT * FROM inventory WHERE product_id = ?", [productId]);
     return NextResponse.json({ inventory: updated });
   } catch {
     return jsonError("Failed to update inventory", 500);

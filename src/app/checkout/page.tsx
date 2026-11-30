@@ -18,8 +18,8 @@ interface OrderReceipt {
 export default function CheckoutPage() {
   const { cart, cartSubtotal, settings, offers, user, clearCart, showToast } = useStore();
 
-  const [name, setName] = useState(user?.full_name || "");
-  const [phone, setPhone] = useState(user?.phone || "");
+  const [name, setName] = useState(user?.role === "customer" ? user.full_name : "");
+  const [phone, setPhone] = useState(user?.role === "customer" ? user.phone || "" : "");
   const [address, setAddress] = useState("");
   const [instructions, setInstructions] = useState("");
   const [lat, setLat] = useState(17.4326);

@@ -76,15 +76,10 @@ export function Navbar() {
       {/* Main Clean Header */}
       <div className="max-w-7xl mx-auto px-4 sm:px-6 h-18 flex items-center justify-between gap-3 sm:gap-5">
         {/* Brand */}
-        <Link href="/" className="flex items-center gap-2.5 shrink-0">
-          <img
-            src="/assets/attips-logo.jpg"
-            alt="ATTIPS Logo"
-            className="w-11 h-11 rounded-xl object-cover border border-[#E5E8F0] shadow-xs bg-white"
-          />
+        <Link href="/" className="flex items-center shrink-0">
           <div>
-            <div className="text-xl sm:text-2xl font-black tracking-tight text-[#3B006B] leading-none">
-              {settings.store_name}
+            <div className="text-2xl sm:text-[28px] font-black tracking-tight text-[#3B006B] lowercase leading-none">
+              {(settings.store_name || "attips").toLowerCase()}
             </div>
             <div className="text-[10px] font-semibold text-[#0C831F] mt-0.5">
               {settings.tagline}

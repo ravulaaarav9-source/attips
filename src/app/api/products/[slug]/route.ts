@@ -1,12 +1,13 @@
 import { NextRequest, NextResponse } from "next/server";
-import { asBool, asNum, dbAll, dbGet, dbRun, uid } from "@/lib/db-adapter";
-import { jsonError, requirePermission } from "@/lib/api-helpers";
+import { asBool, asNum, dbAll, dbGet, dbRun, isUuid, uid } from "@/lib/db-adapter";
+import { checkRolePermission, jsonError, requirePermission, requireUser } from "@/lib/api-helpers";
 
 export async function GET(
   _req: NextRequest,
   context: { params: Promise<{ slug: string }> }
 ) {
   const { slug } = await context.params;
+  const lookupField = isUuid(slug) ? "p.id" : "p.slug";
 
   const product = await dbGet<Record<string, unknown>>(
     `SELECT p.*, c.name as category_name, c.slug as category_slug,
@@ -16,8 +17,8 @@ export async function GET(
      FROM products p
      JOIN categories c ON c.id = p.category_id
      LEFT JOIN inventory i ON i.product_id = p.id
-     WHERE p.slug = ? OR p.id = ?`,
-    [slug, slug]
+     WHERE ${lookupField} = ?`,
+    [slug]
   );
 
   if (!product) {
@@ -50,10 +51,17 @@ export async function PATCH(
   req: NextRequest,
   context: { params: Promise<{ slug: string }> }
 ) {
-  const auth = await requirePermission("products", "edit");
+  const auth = await requireUser();
   if (auth.error) return auth.error;
 
+  const canEditProd = await checkRolePermission(auth.user.role, "products", "edit");
+  const canEditInv = await checkRolePermission(auth.user.role, "inventory", "edit");
+  if (!canEditProd && !canEditInv) {
+    return jsonError(`Permission denied: ${auth.user.role.toUpperCase()} cannot edit products or inventory`, 403);
+  }
+
   const { slug } = await context.params;
+  const lookupCol = isUuid(slug) ? "id" : "slug";
   const existing = await dbGet<{
     id: string;
     category_id: string;
@@ -65,7 +73,7 @@ export async function PATCH(
     image_url: string;
     is_featured: number | boolean;
     is_active: number | boolean;
-  }>("SELECT * FROM products WHERE id = ? OR slug = ?", [slug, slug]);
+  }>(`SELECT * FROM products WHERE ${lookupCol} = ?`, [slug]);
 
   if (!existing) return jsonError("Product not found", 404);
 
@@ -73,7 +81,7 @@ export async function PATCH(
   const productId = String(existing.id);
   const nowIso = new Date().toISOString();
 
-  if (auth.user.role === "admin" || body.name !== undefined || body.price !== undefined) {
+  if (canEditProd && (auth.user.role === "admin" || body.name !== undefined || body.price !== undefined)) {
     await dbRun(
       `UPDATE products
        SET category_id = ?, name = ?, description = ?, price = ?, mrp = ?,
@@ -164,7 +172,8 @@ export async function DELETE(
   if (auth.error) return auth.error;
 
   const { slug } = await context.params;
-  const existing = await dbGet<{ id: string }>("SELECT id FROM products WHERE id = ? OR slug = ?", [slug, slug]);
+  const lookupCol = isUuid(slug) ? "id" : "slug";
+  const existing = await dbGet<{ id: string }>(`SELECT id FROM products WHERE ${lookupCol} = ?`, [slug]);
   if (!existing) return jsonError("Product not found", 404);
 
   await dbRun("DELETE FROM products WHERE id = ?", [existing.id]);

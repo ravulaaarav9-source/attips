@@ -22,7 +22,7 @@ export async function GET(req: NextRequest) {
     if (!(await checkRolePermission("employee", "orders", "view"))) {
       return jsonError("Permission denied: Employee order access disabled", 403);
     }
-    conditions.push("o.assigned_employee_id = ?");
+    conditions.push("(o.assigned_employee_id = ? OR o.assigned_employee_id IS NULL)");
     params.push(user.id);
   } else if (user.role === "delivery") {
     const canDel = await checkRolePermission("delivery", "deliveries", "view");

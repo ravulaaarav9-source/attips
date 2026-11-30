@@ -1,8 +1,9 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { Download, RefreshCw, TrendingUp, Users } from "lucide-react";
+import { Download, Eye, EyeOff, RefreshCw, TrendingUp, Users } from "lucide-react";
 import { PortalGate } from "@/components/PortalGate";
+import { getExtraRoleTabs, RoleExtraModules } from "@/components/RoleExtraModules";
 import { useStore } from "@/context/StoreContext";
 
 interface StaffMember {
@@ -56,42 +57,73 @@ interface CabRow {
 }
 
 function ManagerWorkspace() {
-  const { showToast } = useStore();
-  const [tab, setTab] = useState<"orders" | "inventory" | "staff" | "cabs">("orders");
+  const { showToast, hasPermission, refreshUser, refreshStorefront } = useStore();
+  const [tab, setTab] = useState<string>("orders");
   const [orders, setOrders] = useState<ManagerOrder[]>([]);
   const [products, setProducts] = useState<ManagerProduct[]>([]);
   const [staff, setStaff] = useState<StaffMember[]>([]);
   const [cabs, setCabs] = useState<CabRow[]>([]);
+  const [analyticsData, setAnalyticsData] = useState<any>(null);
   const [dailyStats, setDailyStats] = useState({ revenue: 0, orders: 0 });
   const [stockDraft, setStockDraft] = useState<Record<string, number>>({});
+  const [refreshTick, setRefreshTick] = useState(0);
+
+  const canViewOrders = hasPermission("orders", "view");
+  const canEditOrders = hasPermission("orders", "edit");
+  const canViewInv = hasPermission("inventory", "view") || hasPermission("products", "view");
+  const canEditInv = hasPermission("inventory", "edit") || hasPermission("products", "edit");
+  const canViewStaff = hasPermission("staff", "view");
+  const canViewCabs = hasPermission("cabs", "view");
+  const canEditCabs = hasPermission("cabs", "edit");
+  const canViewAnalytics = hasPermission("analytics", "view");
 
   const loadAll = useCallback(async () => {
+    await refreshUser();
+    setRefreshTick((t) => t + 1);
     const [oRes, pRes, sRes, aRes, cRes] = await Promise.all([
-      fetch("/api/orders", { cache: "no-store" }),
-      fetch("/api/products?includeInactive=1", { cache: "no-store" }),
-      fetch("/api/admin/staff", { cache: "no-store" }),
-      fetch("/api/analytics", { cache: "no-store" }),
-      fetch("/api/cabs", { cache: "no-store" }),
+      canViewOrders ? fetch("/api/orders", { cache: "no-store" }) : Promise.resolve(null),
+      canViewInv ? fetch("/api/products?includeInactive=1", { cache: "no-store" }) : Promise.resolve(null),
+      canViewStaff ? fetch("/api/admin/staff", { cache: "no-store" }) : Promise.resolve(null),
+      canViewAnalytics ? fetch("/api/analytics", { cache: "no-store" }) : Promise.resolve(null),
+      canViewCabs ? fetch("/api/cabs", { cache: "no-store" }) : Promise.resolve(null),
     ]);
 
-    if (oRes.ok) setOrders((await oRes.json()).orders || []);
-    if (pRes.ok) {
+    if (oRes?.ok) setOrders((await oRes.json()).orders || []);
+    if (pRes?.ok) {
       const list = (await pRes.json()).products || [];
       setProducts(list);
       const d: Record<string, number> = {};
       for (const p of list) d[p.id] = p.quantity_available;
       setStockDraft(d);
     }
-    if (sRes.ok) setStaff((await sRes.json()).staff || []);
-    if (aRes.ok) setDailyStats((await aRes.json()).revenue?.daily || { revenue: 0, orders: 0 });
-    if (cRes.ok) setCabs((await cRes.json()).bookings || []);
-  }, []);
+    if (sRes?.ok) setStaff((await sRes.json()).staff || []);
+    if (aRes?.ok) {
+      const ad = await aRes.json();
+      setAnalyticsData(ad);
+      setDailyStats(ad.revenue?.daily || { revenue: 0, orders: 0 });
+    }
+    if (cRes?.ok) setCabs((await cRes.json()).bookings || []);
+  }, [canViewAnalytics, canViewCabs, canViewInv, canViewOrders, canViewStaff, refreshUser]);
 
   useEffect(() => {
     loadAll();
   }, [loadAll]);
 
-  const employees = staff.filter((s) => s.role === "employee");
+  const extraTabs = getExtraRoleTabs(hasPermission, ["orders", "inventory", "products", "staff", "cabs", "deliveries"]);
+  const baseTabs = [
+    ...(canViewOrders ? [{ id: "orders", label: `Orders & Dispatch (${orders.length})` }] : []),
+    ...(canViewInv ? [{ id: "inventory", label: `Stock & Visibility (${products.length})` }] : []),
+    ...(canViewStaff ? [{ id: "staff", label: `Team Monitor (${staff.length})` }] : []),
+    ...(canViewCabs ? [{ id: "cabs", label: `Cab Dispatch (${cabs.length})` }] : []),
+  ];
+  const availableTabs = [...baseTabs, ...extraTabs];
+
+  useEffect(() => {
+    if (availableTabs.length > 0 && !availableTabs.some((t) => t.id === tab)) {
+      setTab(availableTabs[0].id);
+    }
+  }, [availableTabs, tab]);
+
   const riders = staff.filter((s) => s.role === "delivery");
 
   const updateOrder = async (orderId: string, patch: Record<string, unknown>) => {
@@ -115,8 +147,11 @@ function ManagerWorkspace() {
       body: JSON.stringify({ is_active: Boolean(isActive), quantity_available: qty }),
     });
     if (res.ok) {
-      showToast("Availability & inventory updated");
-      loadAll();
+      showToast(isActive ? "Product is now public & stock updated" : "Stock hidden from public store");
+      await loadAll();
+      await refreshStorefront(true);
+    } else {
+      showToast((await res.json()).error || "Update failed");
     }
   };
 
@@ -152,52 +187,78 @@ function ManagerWorkspace() {
   return (
     <div className="space-y-6">
       {/* Daily KPI Bar */}
-      <div className="grid sm:grid-cols-4 gap-4">
-        <div className="bg-[#FFFFFF] border border-[#E5E8F0] rounded-2xl p-5">
-          <div className="text-xs text-[#64748B]">Today&apos;s Revenue</div>
-          <div className="text-3xl font-bold text-[#3B006B] mt-1">
-            ₹{Number(dailyStats.revenue || 0).toFixed(0)}
+      {canViewAnalytics && (
+        <div className="space-y-4">
+          <div className="grid sm:grid-cols-4 gap-4">
+            <div className="bg-[#FFFFFF] border border-[#E5E8F0] rounded-2xl p-5">
+              <div className="text-xs text-[#64748B]">Today&apos;s Revenue</div>
+              <div className="text-3xl font-bold text-[#3B006B] mt-1">
+                ₹{Number(dailyStats.revenue || 0).toFixed(0)}
+              </div>
+            </div>
+            <div className="bg-[#FFFFFF] border border-[#E5E8F0] rounded-2xl p-5">
+              <div className="text-xs text-[#64748B]">Today&apos;s Orders</div>
+              <div className="text-3xl font-bold text-[#3B006B] mt-1">
+                {dailyStats.orders || 0}
+              </div>
+            </div>
+            <div className="bg-[#FFFFFF] border border-[#E5E8F0] rounded-2xl p-5">
+              <div className="text-xs text-[#64748B]">Pending / Active Orders</div>
+              <div className="text-3xl font-bold text-[#3B006B] mt-1">
+                {orders.filter((o) => !["delivered", "cancelled"].includes(o.order_status)).length}
+              </div>
+            </div>
+            <div className="bg-[#FFFFFF] border border-[#E5E8F0] rounded-2xl p-5 flex flex-col justify-between">
+              <div className="text-xs text-[#64748B] flex items-center gap-1">
+                <TrendingUp className="w-3.5 h-3.5 text-[#0C831F]" />
+                <span>Operational Report</span>
+              </div>
+              <button
+                onClick={exportCsvReport}
+                className="mt-2 inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-full bg-[#3B006B] text-[#FFFFFF] text-xs font-bold cursor-pointer"
+              >
+                <Download className="w-3.5 h-3.5 text-[#0C831F]" />
+                <span>Export CSV</span>
+              </button>
+            </div>
           </div>
+
+          {analyticsData && (
+            <div className="grid lg:grid-cols-2 gap-4">
+              <div className="bg-white border border-[#E5E8F0] rounded-2xl p-4 space-y-2">
+                <div className="text-sm font-bold text-[#3B006B]">Most Bought Categories</div>
+                <div className="grid sm:grid-cols-2 gap-2">
+                  {(analyticsData.categoryBreakdown || []).map((c: any) => (
+                    <div key={c.category_name} className="p-2.5 rounded-xl bg-[#F4F6FB] flex justify-between text-xs">
+                      <span className="font-semibold">{c.category_name} ({c.units})</span>
+                      <span className="font-bold text-[#3B006B]">₹{Number(c.revenue).toFixed(0)}</span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+              <div className="bg-white border border-[#E5E8F0] rounded-2xl p-4 space-y-2">
+                <div className="text-sm font-bold text-[#3B006B]">Most Bought Items</div>
+                <div className="grid sm:grid-cols-2 gap-2">
+                  {(analyticsData.topProducts || []).slice(0, 6).map((item: any, idx: number) => (
+                    <div key={item.product_name} className="p-2.5 rounded-xl bg-[#F4F6FB] flex justify-between text-xs gap-2">
+                      <span className="font-semibold truncate">#{idx + 1} {item.product_name} ({item.units})</span>
+                      <span className="font-bold text-[#0C831F] shrink-0">₹{Number(item.revenue).toFixed(0)}</span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </div>
+          )}
         </div>
-        <div className="bg-[#FFFFFF] border border-[#E5E8F0] rounded-2xl p-5">
-          <div className="text-xs text-[#64748B]">Today&apos;s Orders</div>
-          <div className="text-3xl font-bold text-[#3B006B] mt-1">
-            {dailyStats.orders || 0}
-          </div>
-        </div>
-        <div className="bg-[#FFFFFF] border border-[#E5E8F0] rounded-2xl p-5">
-          <div className="text-xs text-[#64748B]">Pending / Active Orders</div>
-          <div className="text-3xl font-bold text-[#3B006B] mt-1">
-            {orders.filter((o) => !["delivered", "cancelled"].includes(o.order_status)).length}
-          </div>
-        </div>
-        <div className="bg-[#FFFFFF] border border-[#E5E8F0] rounded-2xl p-5 flex flex-col justify-between">
-          <div className="text-xs text-[#64748B] flex items-center gap-1">
-            <TrendingUp className="w-3.5 h-3.5 text-[#0C831F]" />
-            <span>Operational Report</span>
-          </div>
-          <button
-            onClick={exportCsvReport}
-            className="mt-2 inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-full bg-[#3B006B] text-[#FFFFFF] text-xs font-bold cursor-pointer"
-          >
-            <Download className="w-3.5 h-3.5 text-[#0C831F]" />
-            <span>Export CSV</span>
-          </button>
-        </div>
-      </div>
+      )}
 
       {/* Tabs */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap gap-2">
-          {[
-            { id: "orders", label: `Orders & Dispatch (${orders.length})` },
-            { id: "inventory", label: `Product Availability (${products.length})` },
-            { id: "staff", label: `Team Monitor (${employees.length + riders.length})` },
-            { id: "cabs", label: `Cab Dispatch (${cabs.length})` },
-          ].map((t) => (
+          {availableTabs.map((t) => (
             <button
               key={t.id}
-              onClick={() => setTab(t.id as typeof tab)}
+              onClick={() => setTab(t.id)}
               className={`px-4 py-2 rounded-full text-xs font-bold cursor-pointer ${
                 tab === t.id
                   ? "bg-[#3B006B] text-[#FFFFFF]"
@@ -216,6 +277,12 @@ function ManagerWorkspace() {
           <span>Refresh</span>
         </button>
       </div>
+
+      {availableTabs.length === 0 && (
+        <div className="p-10 rounded-3xl bg-white border border-[#E5E8F0] text-center text-sm text-[#64748B]">
+          No modules are currently enabled for your role in the Role Permissions Matrix.
+        </div>
+      )}
 
       {tab === "orders" && (
         <div className="space-y-4">
@@ -245,9 +312,10 @@ function ManagerWorkspace() {
                 <div>
                   <label className="block text-[11px] font-semibold mb-1">Order Status</label>
                   <select
+                    disabled={!canEditOrders}
                     value={ord.order_status}
                     onChange={(e) => updateOrder(ord.id, { order_status: e.target.value })}
-                    className="w-full px-3 py-2 rounded-xl bg-white border border-[#E5E8F0] text-xs"
+                    className="w-full px-3 py-2 rounded-xl bg-white border border-[#E5E8F0] text-xs disabled:opacity-50"
                   >
                     <option value="pending">Pending</option>
                     <option value="approved">Approved</option>
@@ -262,9 +330,10 @@ function ManagerWorkspace() {
                 <div>
                   <label className="block text-[11px] font-semibold mb-1">Assign Delivery Partner</label>
                   <select
+                    disabled={!canEditOrders}
                     value={ord.assigned_delivery_id || ""}
                     onChange={(e) => updateOrder(ord.id, { assigned_delivery_id: e.target.value })}
-                    className="w-full px-3 py-2 rounded-xl bg-white border border-[#E5E8F0] text-xs"
+                    className="w-full px-3 py-2 rounded-xl bg-white border border-[#E5E8F0] text-xs disabled:opacity-50"
                   >
                     <option value="">Unassigned</option>
                     {riders.map((r) => (
@@ -303,27 +372,31 @@ function ManagerWorkspace() {
                   <td className="p-4">₹{p.price}</td>
                   <td className="p-4">
                     <button
+                      disabled={!canEditInv}
                       onClick={() => updateAvailability(p.id, p.is_active ? 0 : 1, stockDraft[p.id] ?? p.quantity_available)}
-                      className={`px-3 py-1 rounded-full font-bold cursor-pointer ${
-                        p.is_active ? "bg-emerald-100 text-emerald-800" : "bg-red-100 text-red-700"
-                      }`}
+                      className={`inline-flex items-center gap-1 px-3 py-1 rounded-full font-bold ${
+                        p.is_active ? "bg-emerald-100 text-emerald-800" : "bg-amber-100 text-amber-800"
+                      } ${canEditInv ? "cursor-pointer" : "opacity-50"}`}
                     >
-                      {p.is_active ? "Available" : "Hidden"}
+                      {p.is_active ? <Eye className="w-3 h-3" /> : <EyeOff className="w-3 h-3" />}
+                      <span>{p.is_active ? "Public • Click to Hide" : "Hidden • Click to Go Public"}</span>
                     </button>
                   </td>
                   <td className="p-4">
                     <input
                       type="number"
                       min={0}
+                      disabled={!canEditInv}
                       value={stockDraft[p.id] ?? p.quantity_available}
                       onChange={(e) => setStockDraft((prev) => ({ ...prev, [p.id]: Number(e.target.value) }))}
-                      className="w-24 px-2.5 py-1.5 rounded-lg border border-[#E5E8F0] bg-white"
+                      className="w-24 px-2.5 py-1.5 rounded-lg border border-[#E5E8F0] bg-white disabled:opacity-50"
                     />
                   </td>
                   <td className="p-4">
                     <button
+                      disabled={!canEditInv}
                       onClick={() => updateAvailability(p.id, p.is_active, stockDraft[p.id] ?? p.quantity_available)}
-                      className="px-3.5 py-1.5 rounded-full bg-[#3B006B] text-[#FFFFFF] font-semibold cursor-pointer"
+                      className="px-3.5 py-1.5 rounded-full bg-[#3B006B] text-[#FFFFFF] font-semibold cursor-pointer disabled:opacity-50"
                     >
                       Save Stock
                     </button>
@@ -372,11 +445,12 @@ function ManagerWorkspace() {
               </div>
               <div className="flex flex-wrap items-center gap-2">
                 <select
+                  disabled={!canEditCabs}
                   value={cab.status}
                   onChange={(e) =>
                     updateCab(cab.id, e.target.value, cab.driver_name || "Assigned Chauffeur", cab.driver_phone || "+919848055112")
                   }
-                  className="px-3 py-1.5 rounded-xl bg-white border border-[#E5E8F0] text-xs"
+                  className="px-3 py-1.5 rounded-xl bg-white border border-[#E5E8F0] text-xs disabled:opacity-50"
                 >
                   <option value="requested">Requested</option>
                   <option value="confirmed">Confirmed</option>
@@ -390,6 +464,8 @@ function ManagerWorkspace() {
           ))}
         </div>
       )}
+
+      <RoleExtraModules activeTab={tab} refreshSignal={refreshTick} />
     </div>
   );
 }

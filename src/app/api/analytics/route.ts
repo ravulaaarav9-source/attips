@@ -105,6 +105,31 @@ export async function GET() {
     units: asNum(r.units),
   }));
 
+  const rawTopProducts = await dbAll<{
+    product_name: string;
+    unit: string | null;
+    units: number | string;
+    revenue: number | string;
+  }>(
+    `SELECT COALESCE(oi.product_name, p.name) as product_name,
+            MAX(oi.unit) as unit,
+            COALESCE(SUM(oi.quantity), 0) as units,
+            COALESCE(SUM(oi.line_total), 0) as revenue
+     FROM order_items oi
+     JOIN orders o ON o.id = oi.order_id AND o.order_status != 'cancelled'
+     LEFT JOIN products p ON p.id = oi.product_id
+     GROUP BY COALESCE(oi.product_name, p.name)
+     ORDER BY units DESC, revenue DESC
+     LIMIT 10`
+  );
+
+  const topProducts = rawTopProducts.map((r) => ({
+    product_name: r.product_name,
+    unit: r.unit || "",
+    units: asNum(r.units),
+    revenue: asNum(r.revenue),
+  }));
+
   const lowStockItems = await dbAll(
     `SELECT p.id, p.name, p.unit, i.quantity_available, i.reorder_level, c.name as category_name
      FROM inventory i
@@ -123,6 +148,7 @@ export async function GET() {
     counts: totalCounts,
     revenueSeries,
     categoryBreakdown,
+    topProducts,
     lowStockItems,
   });
 }

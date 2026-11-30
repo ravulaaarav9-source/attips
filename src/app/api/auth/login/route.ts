@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { asBool, dbGet } from "@/lib/db-adapter";
 import { getSessionCookieConfig, signSessionToken, verifyPassword, type UserRole } from "@/lib/auth";
-import { jsonError } from "@/lib/api-helpers";
+import { getPermissionsMapForRole, jsonError } from "@/lib/api-helpers";
 import { checkRateLimit, getClientIp } from "@/lib/rate-limit";
 
 export async function POST(req: NextRequest) {
@@ -61,6 +61,7 @@ export async function POST(req: NextRequest) {
         full_name: user.full_name,
         role: user.role,
       },
+      permissions: await getPermissionsMapForRole(user.role),
     });
     res.cookies.set(getSessionCookieConfig(token));
     return res;

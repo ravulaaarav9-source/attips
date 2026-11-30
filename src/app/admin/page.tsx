@@ -4,6 +4,8 @@ import React, { useCallback, useEffect, useState } from "react";
 import {
   BarChart3,
   Car,
+  Eye,
+  EyeOff,
   FolderPlus,
   ImagePlus,
   Layers,
@@ -41,6 +43,7 @@ function AdminWorkspace({ currentUserId }: { currentUserId: string }) {
   const [cabs, setCabs] = useState<any[]>([]);
   const [staff, setStaff] = useState<any[]>([]);
   const [permissions, setPermissions] = useState<any[]>([]);
+  const [permRoleFilter, setPermRoleFilter] = useState<"all" | "manager" | "employee" | "delivery" | "admin">("all");
   const [customers, setCustomers] = useState<any[]>([]);
   const [offers, setOffers] = useState<any[]>([]);
   const [banners, setBanners] = useState<any[]>([]);
@@ -395,22 +398,42 @@ function AdminWorkspace({ currentUserId }: { currentUserId: string }) {
   };
 
   const togglePermission = async (perm: any, field: "can_view" | "can_create" | "can_edit" | "can_delete") => {
+    const nextVal = !Boolean(perm[field]);
+    setPermissions((prev) =>
+      prev.map((p) => (p.id === perm.id ? { ...p, [field]: nextVal } : p))
+    );
     const res = await fetch("/api/admin/staff", {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
         permission_id: perm.id,
-        can_view: field === "can_view" ? !perm.can_view : Boolean(perm.can_view),
-        can_create: field === "can_create" ? !perm.can_create : Boolean(perm.can_create),
-        can_edit: field === "can_edit" ? !perm.can_edit : Boolean(perm.can_edit),
-        can_delete: field === "can_delete" ? !perm.can_delete : Boolean(perm.can_delete),
+        can_view: field === "can_view" ? nextVal : Boolean(perm.can_view),
+        can_create: field === "can_create" ? nextVal : Boolean(perm.can_create),
+        can_edit: field === "can_edit" ? nextVal : Boolean(perm.can_edit),
+        can_delete: field === "can_delete" ? nextVal : Boolean(perm.can_delete),
       }),
     });
     if (res.ok) {
       showToast(`Updated ${perm.role.toUpperCase()} → ${perm.module} permissions`);
-      loadAll();
+      await Promise.all([loadAll(), refreshUser()]);
     } else {
+      loadAll();
       showToast((await res.json()).error || "Could not update permission");
+    }
+  };
+
+  const toggleProductVisibility = async (productId: string, currentlyActive: boolean) => {
+    const res = await fetch(`/api/products/${productId}`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ is_active: !currentlyActive }),
+    });
+    if (res.ok) {
+      showToast(currentlyActive ? "Product stock hidden from website" : "Product is now public on store");
+      await loadAll();
+      await refreshStorefront(true);
+    } else {
+      showToast((await res.json()).error || "Could not update visibility");
     }
   };
 
@@ -541,7 +564,7 @@ function AdminWorkspace({ currentUserId }: { currentUserId: string }) {
 
             <div className="lg:col-span-5 bg-[#FFFFFF] border border-[#E5E8F0] rounded-3xl p-6 space-y-4">
               <h2 className="text-2xl font-bold text-[#3B006B]">
-                Department Performance
+                Most Bought Categories
               </h2>
               <div className="space-y-3">
                 {(analytics.categoryBreakdown || []).map((c: any) => (
@@ -558,6 +581,36 @@ function AdminWorkspace({ currentUserId }: { currentUserId: string }) {
                 ))}
               </div>
             </div>
+          </div>
+
+          <div className="bg-[#FFFFFF] border border-[#E5E8F0] rounded-3xl p-6 space-y-4">
+            <h2 className="text-2xl font-bold text-[#3B006B]">
+              Most Bought Items
+            </h2>
+            {(analytics.topProducts || []).length === 0 ? (
+              <p className="text-xs text-[#64748B]">No completed order items yet.</p>
+            ) : (
+              <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-3">
+                {(analytics.topProducts || []).map((item: any, idx: number) => (
+                  <div
+                    key={item.product_name}
+                    className="p-3.5 rounded-2xl bg-[#F4F6FB] border border-[#E5E8F0] flex items-center justify-between gap-3 text-xs"
+                  >
+                    <div className="min-w-0">
+                      <div className="font-bold text-[#1A1D21] truncate">
+                        #{idx + 1} {item.product_name}
+                      </div>
+                      <div className="text-[#64748B]">
+                        {item.units} units bought {item.unit ? `• ${item.unit}` : ""}
+                      </div>
+                    </div>
+                    <div className="font-extrabold text-sm text-[#0C831F] shrink-0">
+                      ₹{Number(item.revenue).toFixed(0)}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
           </div>
         </div>
       )}
@@ -680,6 +733,7 @@ function AdminWorkspace({ currentUserId }: { currentUserId: string }) {
                   <th className="p-4">Category</th>
                   <th className="p-4">Price</th>
                   <th className="p-4">Stock</th>
+                  <th className="p-4">Store Visibility</th>
                   <th className="p-4">Actions</th>
                 </tr>
               </thead>
@@ -696,6 +750,20 @@ function AdminWorkspace({ currentUserId }: { currentUserId: string }) {
                     <td className="p-4">{p.category_name}</td>
                     <td className="p-4 font-bold text-[#3B006B]">₹{p.price}</td>
                     <td className="p-4">{p.quantity_available}</td>
+                    <td className="p-4">
+                      <button
+                        type="button"
+                        onClick={() => toggleProductVisibility(p.id, Boolean(p.is_active))}
+                        className={`inline-flex items-center gap-1 px-3 py-1 rounded-full text-[11px] font-bold cursor-pointer ${
+                          p.is_active
+                            ? "bg-emerald-100 text-emerald-800 hover:bg-emerald-200"
+                            : "bg-amber-100 text-amber-800 hover:bg-amber-200"
+                        }`}
+                      >
+                        {p.is_active ? <Eye className="w-3 h-3" /> : <EyeOff className="w-3 h-3" />}
+                        <span>{p.is_active ? "Public • Hide" : "Hidden • Go Public"}</span>
+                      </button>
+                    </td>
                     <td className="p-4 flex items-center gap-2">
                       <button
                         onClick={() => {
@@ -1079,9 +1147,27 @@ function AdminWorkspace({ currentUserId }: { currentUserId: string }) {
 
               {/* Role Permissions Matrix */}
               <div className="bg-[#FFFFFF] border border-[#E5E8F0] rounded-3xl p-5 space-y-3 overflow-x-auto">
-                <div className="flex items-center gap-2 text-[#3B006B]">
-                  <Shield className="w-4 h-4 text-[#0C831F]" />
-                  <h3 className="text-xl font-bold">Role Permissions Matrix</h3>
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <div className="flex items-center gap-2 text-[#3B006B]">
+                    <Shield className="w-4 h-4 text-[#0C831F]" />
+                    <h3 className="text-xl font-bold">Role Permissions Matrix</h3>
+                  </div>
+                  <div className="flex flex-wrap gap-1.5">
+                    {(["all", "manager", "employee", "delivery", "admin"] as const).map((rf) => (
+                      <button
+                        key={rf}
+                        type="button"
+                        onClick={() => setPermRoleFilter(rf)}
+                        className={`px-3 py-1 rounded-full text-[11px] font-bold uppercase cursor-pointer ${
+                          permRoleFilter === rf
+                            ? "bg-[#3B006B] text-white"
+                            : "bg-[#F4F6FB] text-[#3B006B]"
+                        }`}
+                      >
+                        {rf}
+                      </button>
+                    ))}
+                  </div>
                 </div>
                 <table className="w-full text-left text-xs">
                   <thead className="text-[#64748B] border-b border-[#E5E8F0]">
@@ -1095,7 +1181,9 @@ function AdminWorkspace({ currentUserId }: { currentUserId: string }) {
                     </tr>
                   </thead>
                   <tbody>
-                    {permissions.map((perm) => {
+                    {permissions
+                      .filter((perm) => permRoleFilter === "all" || perm.role === permRoleFilter)
+                      .map((perm) => {
                       const locked = perm.role === "admin" && (perm.module === "staff" || perm.module === "settings");
                       return (
                         <tr key={perm.id} className="border-b border-[#F2EDE2]">

@@ -25,7 +25,7 @@ export default function ProductDetailPage() {
   useEffect(() => {
     if (!params?.slug) return;
     setLoading(true);
-    fetch(`/api/products/${params.slug}`, { cache: "no-store" })
+    fetch(`/api/products/${params.slug}`)
       .then((r) => (r.ok ? r.json() : null))
       .then((d) => {
         if (d?.product) {

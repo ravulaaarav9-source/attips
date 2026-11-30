@@ -834,7 +834,7 @@ function seedIfEmpty(db: DatabaseSync) {
     `INSERT INTO store_settings (key, value, updated_by) VALUES (?, ?, ?)`
   );
   const settings: Array<[string, string]> = [
-    ["store_name", "ATTIPS"],
+    ["store_name", "attips"],
     ["tagline", "Everything at Your Fingertips."],
     ["whatsapp_number", "918977355455"],
     ["whatsapp_display", "+91 89773 55455"],

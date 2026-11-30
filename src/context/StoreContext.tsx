@@ -85,6 +85,12 @@ export interface AuthUser {
   role: "admin" | "manager" | "employee" | "delivery" | "customer";
 }
 
+export type PermissionAction = "view" | "create" | "edit" | "delete";
+export type RolePermissionsMap = Record<
+  string,
+  { view: boolean; create: boolean; edit: boolean; delete: boolean }
+>;
+
 export interface CartItem {
   product_id: string;
   name: string;
@@ -105,6 +111,8 @@ interface StoreContextValue {
   banners: BannerItem[];
   testimonials: TestimonialItem[];
   user: AuthUser | null;
+  permissions: RolePermissionsMap;
+  hasPermission: (moduleName: string, action?: PermissionAction) => boolean;
   cart: CartItem[];
   cartCount: number;
   cartSubtotal: number;
@@ -123,7 +131,7 @@ interface StoreContextValue {
 }
 
 const DEFAULT_SETTINGS: StoreSettings = {
-  store_name: "ATTIPS",
+  store_name: "attips",
   tagline: "Everything at Your Fingertips.",
   whatsapp_number: "918977355455",
   whatsapp_display: "+91 89773 55455",
@@ -155,6 +163,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   const [banners, setBanners] = useState<BannerItem[]>([]);
   const [testimonials, setTestimonials] = useState<TestimonialItem[]>([]);
   const [user, setUser] = useState<AuthUser | null>(null);
+  const [permissions, setPermissions] = useState<RolePermissionsMap>({});
   const [cart, setCart] = useState<CartItem[]>([]);
   const [cartOpen, setCartOpen] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
@@ -202,10 +211,26 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       if (!res.ok) return;
       const data = await res.json();
       setUser(data.user || null);
+      setPermissions(data.permissions || {});
     } catch {
       setUser(null);
+      setPermissions({});
     }
   }, []);
+
+  const hasPermission = useCallback(
+    (moduleName: string, action: PermissionAction = "view") => {
+      if (!user) return false;
+      if (user.role === "admin") {
+        const adminMod = permissions[moduleName];
+        if (!adminMod) return true;
+        return Boolean(adminMod[action]);
+      }
+      const mod = permissions[moduleName];
+      return Boolean(mod?.[action]);
+    },
+    [permissions, user]
+  );
 
   useEffect(() => {
     try {
@@ -285,6 +310,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   const logout = useCallback(async () => {
     await fetch("/api/auth/logout", { method: "POST" });
     setUser(null);
+    setPermissions({});
     showToast("Signed out cleanly");
   }, [showToast]);
 
@@ -309,6 +335,8 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       banners,
       testimonials,
       user,
+      permissions,
+      hasPermission,
       cart,
       cartCount,
       cartSubtotal,
@@ -334,6 +362,8 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       banners,
       testimonials,
       user,
+      permissions,
+      hasPermission,
       cart,
       cartCount,
       cartSubtotal,

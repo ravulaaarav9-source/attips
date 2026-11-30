@@ -1,8 +1,9 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { CheckCircle2, ClipboardList, Package, RefreshCw } from "lucide-react";
+import { CheckCircle2, ClipboardList, Eye, EyeOff, Package, RefreshCw } from "lucide-react";
 import { PortalGate } from "@/components/PortalGate";
+import { getExtraRoleTabs, RoleExtraModules } from "@/components/RoleExtraModules";
 import { useStore } from "@/context/StoreContext";
 
 interface AssignedOrder {
@@ -20,28 +21,37 @@ interface InvItem {
   name: string;
   unit: string;
   category_name: string;
+  is_active: boolean | number;
   quantity_available: number;
   reorder_level: number;
   warehouse_aisle: string;
 }
 
 function EmployeeWorkspace() {
-  const { showToast } = useStore();
-  const [tab, setTab] = useState<"tasks" | "inventory" | "history">("tasks");
+  const { showToast, hasPermission, refreshUser, refreshStorefront } = useStore();
+  const [tab, setTab] = useState<string>("tasks");
   const [orders, setOrders] = useState<AssignedOrder[]>([]);
   const [inventory, setInventory] = useState<InvItem[]>([]);
   const [stockDraft, setStockDraft] = useState<Record<string, number>>({});
+  const [refreshTick, setRefreshTick] = useState(0);
+
+  const canViewOrders = hasPermission("orders", "view");
+  const canEditOrders = hasPermission("orders", "edit");
+  const canViewInv = hasPermission("inventory", "view");
+  const canEditInv = hasPermission("inventory", "edit");
 
   const loadData = useCallback(async () => {
+    await refreshUser();
+    setRefreshTick((t) => t + 1);
     const [oRes, iRes] = await Promise.all([
-      fetch("/api/orders", { cache: "no-store" }),
-      fetch("/api/inventory", { cache: "no-store" }),
+      canViewOrders ? fetch("/api/orders", { cache: "no-store" }) : Promise.resolve(null),
+      canViewInv ? fetch("/api/inventory", { cache: "no-store" }) : Promise.resolve(null),
     ]);
-    if (oRes.ok) {
+    if (oRes?.ok) {
       const od = await oRes.json();
       setOrders(od.orders || []);
     }
-    if (iRes.ok) {
+    if (iRes?.ok) {
       const id = await iRes.json();
       const list = id.inventory || [];
       setInventory(list);
@@ -49,7 +59,7 @@ function EmployeeWorkspace() {
       for (const item of list) drafts[item.product_id] = item.quantity_available;
       setStockDraft(drafts);
     }
-  }, []);
+  }, [canViewInv, canViewOrders, refreshUser]);
 
   useEffect(() => {
     loadData();
@@ -79,6 +89,24 @@ function EmployeeWorkspace() {
     if (res.ok) {
       showToast("Stock quantity updated");
       loadData();
+      refreshStorefront(true);
+    } else {
+      showToast((await res.json()).error || "Stock update failed");
+    }
+  };
+
+  const toggleHideStock = async (productId: string, currentlyActive: boolean) => {
+    const res = await fetch("/api/inventory", {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ product_id: productId, is_active: !currentlyActive }),
+    });
+    if (res.ok) {
+      showToast(currentlyActive ? "Stock hidden from store" : "Product is now public");
+      loadData();
+      refreshStorefront(true);
+    } else {
+      showToast((await res.json()).error || "Visibility update failed");
     }
   };
 
@@ -89,18 +117,28 @@ function EmployeeWorkspace() {
     ["ready_for_pickup", "out_for_delivery", "delivered"].includes(o.order_status)
   );
 
+  const extraTabs = getExtraRoleTabs(hasPermission, ["orders", "inventory"]);
+  const baseTabs = [
+    ...(canViewOrders ? [{ id: "tasks", label: `Assigned Orders (${activeTasks.length})` }] : []),
+    ...(canViewInv ? [{ id: "inventory", label: `Stock & Availability (${inventory.length})` }] : []),
+    ...(canViewOrders ? [{ id: "history", label: `Work History (${completedHistory.length})` }] : []),
+  ];
+  const availableTabs = [...baseTabs, ...extraTabs];
+
+  useEffect(() => {
+    if (availableTabs.length > 0 && !availableTabs.some((t) => t.id === tab)) {
+      setTab(availableTabs[0].id);
+    }
+  }, [availableTabs, tab]);
+
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap gap-2">
-          {[
-            { id: "tasks", label: `Assigned Orders (${activeTasks.length})` },
-            { id: "inventory", label: `Stock & Availability (${inventory.length})` },
-            { id: "history", label: `Work History (${completedHistory.length})` },
-          ].map((t) => (
+          {availableTabs.map((t) => (
             <button
               key={t.id}
-              onClick={() => setTab(t.id as "tasks" | "inventory" | "history")}
+              onClick={() => setTab(t.id)}
               className={`px-4 py-2 rounded-full text-xs font-bold cursor-pointer ${
                 tab === t.id
                   ? "bg-[#3B006B] text-[#FFFFFF]"
@@ -119,6 +157,12 @@ function EmployeeWorkspace() {
           <span>Refresh</span>
         </button>
       </div>
+
+      {availableTabs.length === 0 && (
+        <div className="p-10 rounded-3xl bg-white border border-[#E5E8F0] text-center text-sm text-[#64748B]">
+          No modules are currently enabled for your role in the Role Permissions Matrix.
+        </div>
+      )}
 
       {tab === "tasks" && (
         <div className="grid md:grid-cols-2 gap-5">
@@ -157,20 +201,22 @@ function EmployeeWorkspace() {
                   ))}
                 </div>
 
-                <div className="flex flex-wrap gap-2 pt-2">
-                  <button
-                    onClick={() => updatePrepStatus(ord.id, "preparing")}
-                    className="px-4 py-2 rounded-full bg-[#0C831F] text-[#3B006B] text-xs font-bold cursor-pointer"
-                  >
-                    Mark Preparing
-                  </button>
-                  <button
-                    onClick={() => updatePrepStatus(ord.id, "ready_for_pickup")}
-                    className="px-4 py-2 rounded-full bg-[#3B006B] text-[#FFFFFF] text-xs font-bold cursor-pointer"
-                  >
-                    Mark Ready for Pickup
-                  </button>
-                </div>
+                {canEditOrders && (
+                  <div className="flex flex-wrap gap-2 pt-2">
+                    <button
+                      onClick={() => updatePrepStatus(ord.id, "preparing")}
+                      className="px-4 py-2 rounded-full bg-[#0C831F] text-white text-xs font-bold cursor-pointer"
+                    >
+                      Mark Preparing
+                    </button>
+                    <button
+                      onClick={() => updatePrepStatus(ord.id, "ready_for_pickup")}
+                      className="px-4 py-2 rounded-full bg-[#3B006B] text-[#FFFFFF] text-xs font-bold cursor-pointer"
+                    >
+                      Mark Ready for Pickup
+                    </button>
+                  </div>
+                )}
               </div>
             ))
           )}
@@ -184,40 +230,57 @@ function EmployeeWorkspace() {
               <tr>
                 <th className="p-4">Product</th>
                 <th className="p-4">Department</th>
-                <th className="p-4">Aisle</th>
+                <th className="p-4">Store Visibility</th>
                 <th className="p-4">Available Qty</th>
-                <th className="p-4">Action</th>
+                {canEditInv && <th className="p-4">Action</th>}
               </tr>
             </thead>
             <tbody>
-              {inventory.map((item) => (
-                <tr key={item.product_id} className="border-t border-[#E5E8F0]">
-                  <td className="p-4 font-semibold text-[#1A1D21]">
-                    {item.name} <span className="text-[#64748B]">({item.unit})</span>
-                  </td>
-                  <td className="p-4">{item.category_name}</td>
-                  <td className="p-4">{item.warehouse_aisle}</td>
-                  <td className="p-4">
-                    <input
-                      type="number"
-                      min={0}
-                      value={stockDraft[item.product_id] ?? item.quantity_available}
-                      onChange={(e) =>
-                        setStockDraft((p) => ({ ...p, [item.product_id]: Number(e.target.value) }))
-                      }
-                      className="w-24 px-2.5 py-1.5 rounded-lg border border-[#E5E8F0] bg-white"
-                    />
-                  </td>
-                  <td className="p-4">
-                    <button
-                      onClick={() => saveStock(item.product_id)}
-                      className="px-3.5 py-1.5 rounded-full bg-[#3B006B] text-[#FFFFFF] font-semibold cursor-pointer"
-                    >
-                      Update Stock
-                    </button>
-                  </td>
-                </tr>
-              ))}
+              {inventory.map((item) => {
+                const isPublic = Boolean(item.is_active);
+                return (
+                  <tr key={item.product_id} className="border-t border-[#E5E8F0]">
+                    <td className="p-4 font-semibold text-[#1A1D21]">
+                      {item.name} <span className="text-[#64748B]">({item.unit})</span>
+                    </td>
+                    <td className="p-4">{item.category_name}</td>
+                    <td className="p-4">
+                      <button
+                        disabled={!canEditInv}
+                        onClick={() => toggleHideStock(item.product_id, isPublic)}
+                        className={`inline-flex items-center gap-1 px-3 py-1 rounded-full font-bold ${
+                          isPublic ? "bg-emerald-100 text-emerald-800" : "bg-amber-100 text-amber-800"
+                        } ${canEditInv ? "cursor-pointer" : "opacity-50"}`}
+                      >
+                        {isPublic ? <Eye className="w-3 h-3" /> : <EyeOff className="w-3 h-3" />}
+                        <span>{isPublic ? "Public • Click to Hide" : "Hidden • Click to Go Public"}</span>
+                      </button>
+                    </td>
+                    <td className="p-4">
+                      <input
+                        type="number"
+                        min={0}
+                        disabled={!canEditInv}
+                        value={stockDraft[item.product_id] ?? item.quantity_available}
+                        onChange={(e) =>
+                          setStockDraft((p) => ({ ...p, [item.product_id]: Number(e.target.value) }))
+                        }
+                        className="w-24 px-2.5 py-1.5 rounded-lg border border-[#E5E8F0] bg-white disabled:opacity-50"
+                      />
+                    </td>
+                    {canEditInv && (
+                      <td className="p-4">
+                        <button
+                          onClick={() => saveStock(item.product_id)}
+                          className="px-3.5 py-1.5 rounded-full bg-[#3B006B] text-[#FFFFFF] font-semibold cursor-pointer"
+                        >
+                          Update Stock
+                        </button>
+                      </td>
+                    )}
+                  </tr>
+                );
+              })}
             </tbody>
           </table>
         </div>
@@ -252,6 +315,8 @@ function EmployeeWorkspace() {
           )}
         </div>
       )}
+
+      <RoleExtraModules activeTab={tab} refreshSignal={refreshTick} />
     </div>
   );
 }

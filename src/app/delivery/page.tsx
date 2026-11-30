@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { CheckCircle2, MapPin, MessageCircle, Phone, RefreshCw, Truck } from "lucide-react";
 import { PortalGate } from "@/components/PortalGate";
+import { getExtraRoleTabs, RoleExtraModules } from "@/components/RoleExtraModules";
 import { useStore } from "@/context/StoreContext";
 
 interface DeliveryOrder {
@@ -19,18 +20,25 @@ interface DeliveryOrder {
 }
 
 function DeliveryWorkspace() {
-  const { showToast, waLink } = useStore();
-  const [tab, setTab] = useState<"active" | "history">("active");
+  const { showToast, waLink, hasPermission, refreshUser } = useStore();
+  const [tab, setTab] = useState<string>("active");
   const [orders, setOrders] = useState<DeliveryOrder[]>([]);
   const [proofNotes, setProofNotes] = useState<Record<string, string>>({});
+  const [refreshTick, setRefreshTick] = useState(0);
+
+  const canViewDeliveries = hasPermission("deliveries", "view") || hasPermission("orders", "view");
+  const canEditDeliveries = hasPermission("deliveries", "edit") || hasPermission("orders", "edit");
 
   const loadDeliveries = useCallback(async () => {
+    await refreshUser();
+    setRefreshTick((t) => t + 1);
+    if (!canViewDeliveries) return;
     const res = await fetch("/api/orders", { cache: "no-store" });
     if (res.ok) {
       const data = await res.json();
       setOrders(data.orders || []);
     }
-  }, []);
+  }, [canViewDeliveries, refreshUser]);
 
   useEffect(() => {
     loadDeliveries();
@@ -60,30 +68,38 @@ function DeliveryWorkspace() {
   const activeDeliveries = orders.filter((o) => o.order_status !== "delivered" && o.order_status !== "cancelled");
   const historyDeliveries = orders.filter((o) => o.order_status === "delivered");
 
+  const extraTabs = getExtraRoleTabs(hasPermission, ["deliveries", "orders"]);
+  const baseTabs = canViewDeliveries
+    ? [
+        { id: "active", label: `Assigned Deliveries (${activeDeliveries.length})` },
+        { id: "history", label: `Delivery History (${historyDeliveries.length})` },
+      ]
+    : [];
+  const availableTabs = [...baseTabs, ...extraTabs];
+
+  useEffect(() => {
+    if (availableTabs.length > 0 && !availableTabs.some((t) => t.id === tab)) {
+      setTab(availableTabs[0].id);
+    }
+  }, [availableTabs, tab]);
+
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex gap-2">
-          <button
-            onClick={() => setTab("active")}
-            className={`px-4 py-2 rounded-full text-xs font-bold cursor-pointer ${
-              tab === "active"
-                ? "bg-[#3B006B] text-[#FFFFFF]"
-                : "bg-white border border-[#E5E8F0]"
-            }`}
-          >
-            Assigned Deliveries ({activeDeliveries.length})
-          </button>
-          <button
-            onClick={() => setTab("history")}
-            className={`px-4 py-2 rounded-full text-xs font-bold cursor-pointer ${
-              tab === "history"
-                ? "bg-[#3B006B] text-[#FFFFFF]"
-                : "bg-white border border-[#E5E8F0]"
-            }`}
-          >
-            Delivery History ({historyDeliveries.length})
-          </button>
+        <div className="flex flex-wrap gap-2">
+          {availableTabs.map((t) => (
+            <button
+              key={t.id}
+              onClick={() => setTab(t.id)}
+              className={`px-4 py-2 rounded-full text-xs font-bold cursor-pointer ${
+                tab === t.id
+                  ? "bg-[#3B006B] text-[#FFFFFF]"
+                  : "bg-white border border-[#E5E8F0]"
+              }`}
+            >
+              {t.label}
+            </button>
+          ))}
         </div>
 
         <button
@@ -94,6 +110,12 @@ function DeliveryWorkspace() {
           <span>Sync Dispatch</span>
         </button>
       </div>
+
+      {availableTabs.length === 0 && (
+        <div className="p-10 rounded-3xl bg-white border border-[#E5E8F0] text-center text-sm text-[#64748B]">
+          No modules are currently enabled for your role in the Role Permissions Matrix.
+        </div>
+      )}
 
       {tab === "active" && (
         <div className="grid md:grid-cols-2 gap-4">
@@ -153,39 +175,43 @@ function DeliveryWorkspace() {
                     ))}
                   </div>
 
-                  <input
-                    value={proofNotes[ord.id] || ""}
-                    onChange={(e) => setProofNotes((p) => ({ ...p, [ord.id]: e.target.value }))}
-                    placeholder="Optional delivery note (e.g. Handed to customer at gate)"
-                    className="w-full px-3 py-2 rounded-xl bg-white border border-[#E5E8F0] text-xs"
-                  />
+                  {canEditDeliveries && (
+                    <>
+                      <input
+                        value={proofNotes[ord.id] || ""}
+                        onChange={(e) => setProofNotes((p) => ({ ...p, [ord.id]: e.target.value }))}
+                        placeholder="Optional delivery note (e.g. Handed to customer at gate)"
+                        className="w-full px-3 py-2 rounded-xl bg-white border border-[#E5E8F0] text-xs"
+                      />
 
-                  <div className="flex flex-wrap gap-2">
-                    <button
-                      onClick={() => updateStage(ord.id, "accepted")}
-                      className="px-3.5 py-2 rounded-full bg-[#F4F6FB] border border-[#0C831F] text-xs font-bold text-[#3B006B] cursor-pointer"
-                    >
-                      Accept
-                    </button>
-                    <button
-                      onClick={() => updateStage(ord.id, "picked_up")}
-                      className="px-3.5 py-2 rounded-full bg-[#F4F6FB] border border-[#3B006B] text-xs font-bold text-[#3B006B] cursor-pointer"
-                    >
-                      Picked Up
-                    </button>
-                    <button
-                      onClick={() => updateStage(ord.id, "out_for_delivery")}
-                      className="px-3.5 py-2 rounded-full bg-[#0C831F] text-white text-xs font-bold cursor-pointer"
-                    >
-                      Out for Delivery
-                    </button>
-                    <button
-                      onClick={() => updateStage(ord.id, "delivered")}
-                      className="px-3.5 py-2 rounded-full bg-[#3B006B] text-[#FFFFFF] text-xs font-bold cursor-pointer"
-                    >
-                      Mark Delivered
-                    </button>
-                  </div>
+                      <div className="flex flex-wrap gap-2">
+                        <button
+                          onClick={() => updateStage(ord.id, "accepted")}
+                          className="px-3.5 py-2 rounded-full bg-[#F4F6FB] border border-[#0C831F] text-xs font-bold text-[#3B006B] cursor-pointer"
+                        >
+                          Accept
+                        </button>
+                        <button
+                          onClick={() => updateStage(ord.id, "picked_up")}
+                          className="px-3.5 py-2 rounded-full bg-[#F4F6FB] border border-[#3B006B] text-xs font-bold text-[#3B006B] cursor-pointer"
+                        >
+                          Picked Up
+                        </button>
+                        <button
+                          onClick={() => updateStage(ord.id, "out_for_delivery")}
+                          className="px-3.5 py-2 rounded-full bg-[#0C831F] text-white text-xs font-bold cursor-pointer"
+                        >
+                          Out for Delivery
+                        </button>
+                        <button
+                          onClick={() => updateStage(ord.id, "delivered")}
+                          className="px-3.5 py-2 rounded-full bg-[#3B006B] text-[#FFFFFF] text-xs font-bold cursor-pointer"
+                        >
+                          Mark Delivered
+                        </button>
+                      </div>
+                    </>
+                  )}
 
                   <div className="flex flex-wrap gap-2 pt-2 border-t border-[#E5E8F0]">
                     <a
@@ -238,6 +264,8 @@ function DeliveryWorkspace() {
           ))}
         </div>
       )}
+
+      <RoleExtraModules activeTab={tab} refreshSignal={refreshTick} />
     </div>
   );
 }

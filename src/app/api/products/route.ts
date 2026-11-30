@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { dbAll, dbGet, dbTransaction, uid, type SqlValue } from "@/lib/db-adapter";
+import { dbAll, dbGet, dbTransaction, isUuid, uid, type SqlValue } from "@/lib/db-adapter";
 import { jsonError, requirePermission } from "@/lib/api-helpers";
 
 export async function GET(req: NextRequest) {
@@ -17,8 +17,13 @@ export async function GET(req: NextRequest) {
     conditions.push("c.is_active = TRUE");
   }
   if (category && category !== "all") {
-    conditions.push("(c.slug = ? OR c.id = ?)");
-    params.push(category, category);
+    if (isUuid(category)) {
+      conditions.push("(c.id = ? OR c.slug = ?)");
+      params.push(category, category);
+    } else {
+      conditions.push("c.slug = ?");
+      params.push(category);
+    }
   }
   if (featured === "1") {
     conditions.push("p.is_featured = TRUE");
