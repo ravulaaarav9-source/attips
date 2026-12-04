@@ -82,7 +82,7 @@ export async function GET(req: NextRequest) {
         free_delivery_threshold: Number(settings.free_delivery_threshold ?? 499),
         min_order_amount: Number(settings.min_order_amount ?? 0),
         upi_id: settings.upi_id || "attips@icici",
-        store_address: settings.store_address || "Vijayawada, AP",
+        store_address: settings.store_address || "Ground Floor, Bus Stand Rd, Usha Bala Nagar, Nuzividu, Andhra Pradesh 521201",
         store_email: settings.store_email || "attipsproducts@gmail.com",
         store_hours: settings.store_hours || "",
         serviceable_areas: settings.serviceable_areas || "",

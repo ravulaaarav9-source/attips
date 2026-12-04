@@ -146,9 +146,9 @@ INSERT INTO attips.store_settings (key, value) VALUES
   ('whatsapp_number', '917780339449'),
   ('whatsapp_display', '+91 7780339449'),
   ('secondary_phone', '+91 7780339559'),
-  ('store_address', 'Vijayawada, AP'),
+  ('store_address', 'Ground Floor, Bus Stand Rd, Usha Bala Nagar, Nuzividu, Andhra Pradesh 521201'),
   ('min_order_amount', '0'),
-  ('serviceable_areas', 'Benz Circle, MG Road, Patamata, Moghalrajpuram, Suryaraopet, Vijayawada, AP'),
+  ('serviceable_areas', 'Usha Bala Nagar, Bus Stand Rd, Nuzividu, Vijayawada, Andhra Pradesh 521201'),
   ('maintenance_mode', 'false'),
   ('terms_text', 'All orders placed on attips are confirmed via WhatsApp with real-time stock verification prior to dispatch.'),
   ('privacy_text', 'attips collects your name, phone number, and delivery address solely to fulfill grocery orders, support requests, and local cab bookings. Contact attipsproducts@gmail.com for account or data deletion.')

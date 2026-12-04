@@ -97,7 +97,7 @@ export function Footer() {
           <ul className="space-y-2.5 text-xs sm:text-sm text-white/80">
             <li className="flex items-start gap-2">
               <MapPin className="w-4 h-4 text-[#F8CB46] shrink-0 mt-0.5" />
-              <span>{settings.store_address || "Vijayawada, AP"}</span>
+              <span>{settings.store_address || "Ground Floor, Bus Stand Rd, Usha Bala Nagar, Nuzividu, Andhra Pradesh 521201"}</span>
             </li>
             <li className="flex items-center gap-2">
               <Phone className="w-4 h-4 text-[#F8CB46] shrink-0" />

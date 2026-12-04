@@ -514,7 +514,7 @@ function AdminWorkspace({ currentUser }: { currentUser: AuthUser }) {
       )
       .join("");
     win.document.write(
-      `<!doctype html><html><head><title>Invoice ${ord.order_number}</title></head><body style="font-family:Arial,sans-serif;padding:28px;color:#1A1D21"><div style="display:flex;justify-content:space-between;border-bottom:2px solid #3B006B;padding-bottom:14px"><div><h1 style="margin:0;text-transform:lowercase;color:#3B006B">${settings.store_name || "attips"}</h1><div style="font-size:12px;color:#64748B">${settings.tagline || "Everything at your Fingertips"}</div></div><div style="text-align:right;font-size:12px"><strong>TAX INVOICE / BILL</strong><br/>Order: ${ord.order_number}<br/>Date: ${ord.created_at}</div></div><p style="font-size:13px;margin:16px 0"><strong>Customer:</strong> ${ord.customer_name} (${ord.customer_phone})<br/><strong>Address:</strong> ${ord.delivery_address}</p><table style="width:100%;border-collapse:collapse;font-size:13px"><thead><tr style="background:#F4F6FB;color:#3B006B"><th style="padding:8px;text-align:left">Item</th><th style="padding:8px">Qty</th><th style="padding:8px;text-align:right">Rate</th><th style="padding:8px;text-align:right">Amount</th></tr></thead><tbody>${rows}</tbody></table><div style="text-align:right;margin-top:16px;font-size:18px;font-weight:bold;color:#3B006B">Total: ₹${ord.total_amount}</div><p style="font-size:11px;color:#64748B;margin-top:24px">${settings.store_address || "Vijayawada, AP"}<br/>Phones: ${settings.whatsapp_display || "+91 7780339449"} / ${settings.secondary_phone || "+91 7780339559"} • ${settings.store_email || "attipsproducts@gmail.com"}</p><script>window.print();</script></body></html>`
+      `<!doctype html><html><head><title>Invoice ${ord.order_number}</title></head><body style="font-family:Arial,sans-serif;padding:28px;color:#1A1D21"><div style="display:flex;justify-content:space-between;border-bottom:2px solid #3B006B;padding-bottom:14px"><div><h1 style="margin:0;text-transform:lowercase;color:#3B006B">${settings.store_name || "attips"}</h1><div style="font-size:12px;color:#64748B">${settings.tagline || "Everything at your Fingertips"}</div></div><div style="text-align:right;font-size:12px"><strong>TAX INVOICE / BILL</strong><br/>Order: ${ord.order_number}<br/>Date: ${ord.created_at}</div></div><p style="font-size:13px;margin:16px 0"><strong>Customer:</strong> ${ord.customer_name} (${ord.customer_phone})<br/><strong>Address:</strong> ${ord.delivery_address}</p><table style="width:100%;border-collapse:collapse;font-size:13px"><thead><tr style="background:#F4F6FB;color:#3B006B"><th style="padding:8px;text-align:left">Item</th><th style="padding:8px">Qty</th><th style="padding:8px;text-align:right">Rate</th><th style="padding:8px;text-align:right">Amount</th></tr></thead><tbody>${rows}</tbody></table><div style="text-align:right;margin-top:16px;font-size:18px;font-weight:bold;color:#3B006B">Total: ₹${ord.total_amount}</div><p style="font-size:11px;color:#64748B;margin-top:24px">${settings.store_address || "Ground Floor, Bus Stand Rd, Usha Bala Nagar, Nuzividu, Andhra Pradesh 521201"}<br/>Phones: ${settings.whatsapp_display || "+91 7780339449"} / ${settings.secondary_phone || "+91 7780339559"} • ${settings.store_email || "attipsproducts@gmail.com"}</p><script>window.print();</script></body></html>`
     );
     win.document.close();
   };
@@ -670,7 +670,7 @@ function AdminWorkspace({ currentUser }: { currentUser: AuthUser }) {
               <div>
                 <h1 className="text-2xl sm:text-3xl font-black text-[#3B006B]">{currentTabTitle}</h1>
                 <p className="text-xs sm:text-sm text-[#64748B] mt-0.5">
-                  Welcome to attips Business Management System • Vijayawada, AP
+                  Welcome to attips Business Management System • Ground Floor, Bus Stand Rd, Usha Bala Nagar, Nuzividu, Andhra Pradesh 521201
                 </p>
               </div>
               <div className="flex flex-wrap items-center gap-2.5">
@@ -2614,7 +2614,7 @@ function AdminWorkspace({ currentUser }: { currentUser: AuthUser }) {
                   </label>
                   <label className="block font-semibold">
                     Store Address
-                    <input value={settings.store_address || "Vijayawada, AP"} onChange={(e) => setSettings({ ...settings, store_address: e.target.value })} className="mt-1 w-full px-3 py-2 rounded-lg border border-[#E2E8F0]" />
+                    <input value={settings.store_address || "Ground Floor, Bus Stand Rd, Usha Bala Nagar, Nuzividu, Andhra Pradesh 521201"} onChange={(e) => setSettings({ ...settings, store_address: e.target.value })} className="mt-1 w-full px-3 py-2 rounded-lg border border-[#E2E8F0]" />
                   </label>
                   <label className="flex items-center gap-2 font-bold py-1 cursor-pointer">
                     <input

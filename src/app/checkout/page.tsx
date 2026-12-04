@@ -23,8 +23,8 @@ export default function CheckoutPage() {
   const [address, setAddress] = useState("");
   const [instructions, setInstructions] = useState("");
   const [deliverySlot, setDeliverySlot] = useState("express");
-  const [lat, setLat] = useState(16.5062);
-  const [lng, setLng] = useState(80.648);
+  const [lat, setLat] = useState(16.788);
+  const [lng, setLng] = useState(80.846);
   const [promoCode, setPromoCode] = useState("");
   const [appliedPromo, setAppliedPromo] = useState<string>("");
   const [placing, setPlacing] = useState(false);

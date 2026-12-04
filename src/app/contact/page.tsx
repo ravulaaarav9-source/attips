@@ -29,7 +29,7 @@ export default function ContactPage() {
           <div className="space-y-3 text-xs sm:text-sm">
             <div className="flex items-start gap-2.5">
               <MapPin className="w-4 h-4 text-[#F8CB46] shrink-0 mt-0.5" />
-              <span>{settings.store_address || "Vijayawada, AP"}</span>
+              <span>{settings.store_address || "Ground Floor, Bus Stand Rd, Usha Bala Nagar, Nuzividu, Andhra Pradesh 521201"}</span>
             </div>
             <div className="flex items-center gap-2.5">
               <Phone className="w-4 h-4 text-[#F8CB46] shrink-0" />

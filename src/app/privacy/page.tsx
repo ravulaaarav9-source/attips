@@ -64,7 +64,7 @@ export default function PrivacyTermsPage() {
           <h2 className="text-lg font-extrabold">Active Delivery Zones</h2>
         </div>
         <div className="flex flex-wrap gap-2">
-          {(settings.serviceable_areas || "Benz Circle, MG Road, Patamata, Moghalrajpuram, Suryaraopet, Vijayawada, AP")
+          {(settings.serviceable_areas || "Usha Bala Nagar, Bus Stand Rd, Nuzividu, Vijayawada, Andhra Pradesh 521201")
             .split(",")
             .map((area) => area.trim())
             .filter(Boolean)
