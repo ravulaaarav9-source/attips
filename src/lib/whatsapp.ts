@@ -1,13 +1,13 @@
 export function formatWhatsAppDigits(raw: string | null | undefined): string {
-  const digits = String(raw || "918977355455").replace(/\D/g, "");
+  const digits = String(raw || "917780339449").replace(/\D/g, "");
   if (digits.length === 10) return `91${digits}`;
-  return digits || "918977355455";
+  return digits || "917780339449";
 }
 
 export function formatWhatsAppDisplay(raw: string | null | undefined): string {
   const digits = formatWhatsAppDigits(raw);
   if (digits.startsWith("91") && digits.length === 12) {
-    return `+91 ${digits.slice(2, 7)} ${digits.slice(7)}`;
+    return `+91 ${digits.slice(2)}`;
   }
   return `+${digits}`;
 }

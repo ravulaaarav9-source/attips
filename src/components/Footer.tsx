@@ -18,18 +18,12 @@ export function Footer() {
     <footer className="bg-[#1A1D21] text-white mt-16 pb-20 sm:pb-6">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 py-12 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8">
         <div className="space-y-4">
-          <div className="flex items-center gap-3">
+          <div className="inline-block bg-white rounded-xl px-3 py-1.5 shadow-sm">
             <img
               src="/assets/attips-logo.jpg"
-              alt="attips"
-              className="w-11 h-11 rounded-xl object-cover border border-white/20"
+              alt="attips — Everything at your Fingertips"
+              className="h-10 w-auto object-contain"
             />
-            <div>
-              <div className="text-2xl font-black tracking-tight text-white lowercase leading-none">
-                {brandName}
-              </div>
-              <div className="text-[11px] text-[#F8CB46] font-semibold mt-1">{settings.tagline}</div>
-            </div>
           </div>
           <p className="text-xs sm:text-sm text-white/75 leading-relaxed">
             Groceries, fresh vegetables, chilled meats, daily essentials, and local cabs—delivered fast and simple.
@@ -103,11 +97,11 @@ export function Footer() {
           <ul className="space-y-2.5 text-xs sm:text-sm text-white/80">
             <li className="flex items-start gap-2">
               <MapPin className="w-4 h-4 text-[#F8CB46] shrink-0 mt-0.5" />
-              <span>{settings.store_address}</span>
+              <span>{settings.store_address || "Vijayawada, AP"}</span>
             </li>
             <li className="flex items-center gap-2">
               <Phone className="w-4 h-4 text-[#F8CB46] shrink-0" />
-              <span>{settings.whatsapp_display} / {settings.secondary_phone || "+91 77803 39559"}</span>
+              <span>{settings.whatsapp_display || "+91 7780339449"} / {settings.secondary_phone || "+91 7780339559"}</span>
             </li>
             <li className="flex items-center gap-2">
               <Mail className="w-4 h-4 text-[#F8CB46] shrink-0" />

@@ -174,17 +174,21 @@ async function ensurePgErpSchema(pool: Pool): Promise<void> {
         INSERT INTO attips.store_settings (key, value) VALUES
           ('store_name', 'attips'),
           ('whatsapp_number', '917780339449'),
-          ('whatsapp_display', '+91 77803 39449'),
-          ('secondary_phone', '+91 77803 39559'),
+          ('whatsapp_display', '+91 7780339449'),
+          ('secondary_phone', '+91 7780339559'),
+          ('store_address', 'Vijayawada, AP'),
           ('min_order_amount', '0'),
-          ('serviceable_areas', 'Jubilee Hills, Banjara Hills, Madhapur, Film Nagar, Gachibowli, Kondapur'),
+          ('serviceable_areas', 'Benz Circle, MG Road, Patamata, Moghalrajpuram, Suryaraopet, Vijayawada, AP'),
           ('maintenance_mode', 'false'),
           ('terms_text', 'All orders placed on attips are confirmed via WhatsApp with real-time stock verification prior to dispatch.'),
           ('privacy_text', 'attips collects your name, phone number, and delivery address solely to fulfill grocery orders, support requests, and local cab bookings. Contact attipsproducts@gmail.com for account or data deletion.')
         ON CONFLICT (key) DO NOTHING;
 
-        UPDATE attips.store_settings SET value = '917780339449' WHERE key = 'whatsapp_number' AND value = '918977355455';
-        UPDATE attips.store_settings SET value = '+91 77803 39449' WHERE key = 'whatsapp_display' AND value = '+91 89773 55455';
+        UPDATE attips.store_settings SET value = '917780339449' WHERE key = 'whatsapp_number' AND value IN ('918977355455', '917780339449');
+        UPDATE attips.store_settings SET value = '+91 7780339449' WHERE key = 'whatsapp_display' AND value IN ('+91 89773 55455', '+91 77803 39449');
+        UPDATE attips.store_settings SET value = '+91 7780339559' WHERE key = 'secondary_phone' AND value IN ('+91 77803 39559');
+        UPDATE attips.store_settings SET value = 'Vijayawada, AP' WHERE key = 'store_address' AND (value = '' OR value ILIKE '%Hyderabad%' OR value ILIKE '%Jubilee Hills%');
+        UPDATE attips.store_settings SET value = 'Benz Circle, MG Road, Patamata, Moghalrajpuram, Suryaraopet, Vijayawada, AP' WHERE key = 'serviceable_areas' AND value ILIKE '%Jubilee Hills%';
 
         UPDATE attips.products
         SET sku = COALESCE(sku, 'ATP-' || UPPER(SUBSTRING(REPLACE(id::text, '-', ''), 1, 6))),

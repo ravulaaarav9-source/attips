@@ -64,7 +64,7 @@ export default function PrivacyTermsPage() {
           <h2 className="text-lg font-extrabold">Active Delivery Zones</h2>
         </div>
         <div className="flex flex-wrap gap-2">
-          {(settings.serviceable_areas || "Jubilee Hills, Banjara Hills, Madhapur, Kondapur, Gachibowli, Manikonda")
+          {(settings.serviceable_areas || "Benz Circle, MG Road, Patamata, Moghalrajpuram, Suryaraopet, Vijayawada, AP")
             .split(",")
             .map((area) => area.trim())
             .filter(Boolean)
@@ -82,7 +82,7 @@ export default function PrivacyTermsPage() {
           <div className="flex flex-wrap items-center gap-4 text-[#475569]">
             <span className="inline-flex items-center gap-1.5 font-semibold">
               <Phone className="w-4 h-4 text-[#0C831F]" />
-              {settings.whatsapp_display} / {settings.secondary_phone || "+91 77803 39559"}
+              {settings.whatsapp_display || "+91 7780339449"} / {settings.secondary_phone || "+91 7780339559"}
             </span>
             <span className="inline-flex items-center gap-1.5 font-semibold">
               <Mail className="w-4 h-4 text-[#3B006B]" />

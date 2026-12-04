@@ -514,7 +514,7 @@ function AdminWorkspace({ currentUser }: { currentUser: AuthUser }) {
       )
       .join("");
     win.document.write(
-      `<!doctype html><html><head><title>Invoice ${ord.order_number}</title></head><body style="font-family:Arial,sans-serif;padding:28px;color:#132238"><div style="display:flex;justify-content:space-between;border-bottom:2px solid #132238;padding-bottom:14px"><div><h1 style="margin:0;text-transform:lowercase">${settings.store_name || "attips"}</h1><div style="font-size:12px;color:#64748B">${settings.tagline || "Everything at your Fingertips"}</div></div><div style="text-align:right;font-size:12px"><strong>TAX INVOICE / BILL</strong><br/>Order: ${ord.order_number}<br/>Date: ${ord.created_at}</div></div><p style="font-size:13px;margin:16px 0"><strong>Customer:</strong> ${ord.customer_name} (${ord.customer_phone})<br/><strong>Address:</strong> ${ord.delivery_address}</p><table style="width:100%;border-collapse:collapse;font-size:13px"><thead><tr style="background:#f3f5f9"><th style="padding:8px;text-align:left">Item</th><th style="padding:8px">Qty</th><th style="padding:8px;text-align:right">Rate</th><th style="padding:8px;text-align:right">Amount</th></tr></thead><tbody>${rows}</tbody></table><div style="text-align:right;margin-top:16px;font-size:18px;font-weight:bold">Total: ₹${ord.total_amount}</div><p style="font-size:11px;color:#64748B;margin-top:24px">${settings.store_address || ""}<br/>Phones: ${settings.whatsapp_display || "+91 77803 39449"} / ${settings.secondary_phone || "+91 77803 39559"} • ${settings.store_email || "attipsproducts@gmail.com"}</p><script>window.print();</script></body></html>`
+      `<!doctype html><html><head><title>Invoice ${ord.order_number}</title></head><body style="font-family:Arial,sans-serif;padding:28px;color:#1A1D21"><div style="display:flex;justify-content:space-between;border-bottom:2px solid #3B006B;padding-bottom:14px"><div><h1 style="margin:0;text-transform:lowercase;color:#3B006B">${settings.store_name || "attips"}</h1><div style="font-size:12px;color:#64748B">${settings.tagline || "Everything at your Fingertips"}</div></div><div style="text-align:right;font-size:12px"><strong>TAX INVOICE / BILL</strong><br/>Order: ${ord.order_number}<br/>Date: ${ord.created_at}</div></div><p style="font-size:13px;margin:16px 0"><strong>Customer:</strong> ${ord.customer_name} (${ord.customer_phone})<br/><strong>Address:</strong> ${ord.delivery_address}</p><table style="width:100%;border-collapse:collapse;font-size:13px"><thead><tr style="background:#F4F6FB;color:#3B006B"><th style="padding:8px;text-align:left">Item</th><th style="padding:8px">Qty</th><th style="padding:8px;text-align:right">Rate</th><th style="padding:8px;text-align:right">Amount</th></tr></thead><tbody>${rows}</tbody></table><div style="text-align:right;margin-top:16px;font-size:18px;font-weight:bold;color:#3B006B">Total: ₹${ord.total_amount}</div><p style="font-size:11px;color:#64748B;margin-top:24px">${settings.store_address || "Vijayawada, AP"}<br/>Phones: ${settings.whatsapp_display || "+91 7780339449"} / ${settings.secondary_phone || "+91 7780339559"} • ${settings.store_email || "attipsproducts@gmail.com"}</p><script>window.print();</script></body></html>`
     );
     win.document.close();
   };
@@ -586,44 +586,42 @@ function AdminWorkspace({ currentUser }: { currentUser: AuthUser }) {
   const currentTabTitle = SIDEBAR_ITEMS.find((s) => s.id === tab)?.label || "Dashboard";
 
   return (
-    <div className="min-h-screen flex flex-col bg-[#F3F5F9] text-[#1E293B]">
-      {/* Dark-Navy Top Bar matching Reference UI */}
-      <header className="sticky top-0 z-40 h-16 bg-[#132238] text-white px-4 sm:px-6 flex items-center justify-between border-b border-white/10 shadow-sm">
+    <div className="min-h-screen flex flex-col bg-[#F4F6FB] text-[#1A1D21]">
+      {/* Main Website Gradient Header */}
+      <header className="sticky top-0 z-40 h-16 bg-gradient-to-r from-[#3B006B] via-[#530F8C] to-[#FF3269] text-white px-4 sm:px-6 flex items-center justify-between border-b border-white/15 shadow-md">
         <div className="flex items-center gap-3">
           <button
             type="button"
             onClick={() => setSidebarOpen((s) => !s)}
-            className="lg:hidden p-2 rounded-lg bg-white/10 hover:bg-white/20 cursor-pointer"
+            className="lg:hidden p-2 rounded-lg bg-white/15 hover:bg-white/25 cursor-pointer"
             aria-label="Toggle admin sidebar"
           >
             {sidebarOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
           </button>
-          <img
-            src="/assets/attips-logo.jpg"
-            alt="attips"
-            className="w-9 h-9 rounded-lg object-cover border border-white/20 hidden sm:block"
-          />
-          <div>
-            <div className="text-xl font-black tracking-tight lowercase leading-none">attips</div>
-            <div className="text-[11px] text-[#CBD5E1] mt-0.5">Everything at your Fingertips</div>
+          <div className="bg-white rounded-xl px-2.5 py-1 shadow-xs">
+            <img
+              src="/assets/attips-logo.jpg"
+              alt="attips — Everything at your Fingertips"
+              className="h-9 sm:h-10 w-auto object-contain"
+            />
           </div>
         </div>
 
         <div className="flex items-center gap-3 sm:gap-4">
           <Link
             href="/"
-            className="hidden sm:inline-flex items-center gap-1.5 text-xs font-semibold text-[#CBD5E1] hover:text-white"
+            className="hidden sm:inline-flex items-center gap-1.5 text-xs font-bold text-white/90 hover:text-[#F8CB46]"
           >
             <Home className="w-3.5 h-3.5" />
             <span>Storefront</span>
           </Link>
-          <div className="hidden md:block text-xs text-[#E2E8F0]">
+          <div className="hidden md:block text-xs text-white/90">
             Signed in: <strong>{currentUser.full_name}</strong> ({currentUser.role}) • Business Management System
           </div>
           <button
             type="button"
             onClick={logout}
-            className="px-4 py-1.5 rounded-lg bg-white text-[#132238] text-xs font-bold hover:bg-[#E2E8F0] inline-flex items-center gap-1.5 cursor-pointer shadow-xs"
+            className="px-4 py-1.5 rounded-xl bg-white text-[#3B006B] text-xs font-extrabold hover:bg-[#F8CB46] hover:text-[#1A1D21] inline-flex items-center gap-1.5 cursor-pointer shadow-xs transition-colors"
           >
             <LogOut className="w-3.5 h-3.5" />
             <span>Sign out</span>
@@ -632,11 +630,11 @@ function AdminWorkspace({ currentUser }: { currentUser: AuthUser }) {
       </header>
 
       <div className="flex-1 flex relative">
-        {/* Left Dark-Navy Sidebar */}
+        {/* Left Gradient Purple Sidebar */}
         <aside
           className={`${
             sidebarOpen ? "fixed inset-y-16 left-0 z-30 block" : "hidden"
-          } lg:block w-64 shrink-0 bg-[#162741] text-[#CBD5E1] border-r border-white/10 overflow-y-auto`}
+          } lg:block w-64 shrink-0 bg-gradient-to-b from-[#3B006B] via-[#450778] to-[#240042] text-white/85 border-r border-white/10 overflow-y-auto`}
         >
           <nav className="p-3 space-y-1">
             {SIDEBAR_ITEMS.map((item) => {
@@ -650,10 +648,10 @@ function AdminWorkspace({ currentUser }: { currentUser: AuthUser }) {
                     setTab(item.id);
                     setSidebarOpen(false);
                   }}
-                  className={`w-full flex items-center gap-3 px-3.5 py-2.5 rounded-lg text-xs sm:text-[13px] font-semibold transition-colors cursor-pointer text-left ${
+                  className={`w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs sm:text-[13px] font-semibold transition-all cursor-pointer text-left ${
                     active
-                      ? "bg-[#2C4B76] text-white border-l-4 border-[#109B6B]"
-                      : "hover:bg-white/5 text-[#CBD5E1] hover:text-white"
+                      ? "bg-gradient-to-r from-[#FF3269] to-[#530F8C] text-white border-l-4 border-[#F8CB46] shadow-sm"
+                      : "hover:bg-white/10 text-white/80 hover:text-white"
                   }`}
                 >
                   <Icon className="w-4 h-4 shrink-0 opacity-90" />
@@ -667,12 +665,12 @@ function AdminWorkspace({ currentUser }: { currentUser: AuthUser }) {
         {/* Main Workspace Canvas */}
         <main className="flex-1 min-w-0 p-5 sm:p-8 flex flex-col justify-between gap-8">
           <div className="space-y-6">
-            {/* Page Header + Emerald + Add Product CTA */}
+            {/* Page Header + Website Gradient Add Product CTA */}
             <div className="flex flex-wrap items-center justify-between gap-4">
               <div>
-                <h1 className="text-2xl sm:text-3xl font-extrabold text-[#0F172A]">{currentTabTitle}</h1>
+                <h1 className="text-2xl sm:text-3xl font-black text-[#3B006B]">{currentTabTitle}</h1>
                 <p className="text-xs sm:text-sm text-[#64748B] mt-0.5">
-                  Welcome to attips Business Management System
+                  Welcome to attips Business Management System • Vijayawada, AP
                 </p>
               </div>
               <div className="flex flex-wrap items-center gap-2.5">
@@ -682,9 +680,9 @@ function AdminWorkspace({ currentUser }: { currentUser: AuthUser }) {
                     resetProdForm();
                     setTab("products");
                   }}
-                  className="px-4 py-2.5 rounded-lg bg-[#109B6B] text-white text-xs sm:text-sm font-bold hover:bg-[#0D8259] inline-flex items-center gap-1.5 cursor-pointer shadow-xs"
+                  className="px-4 py-2.5 rounded-xl bg-gradient-to-r from-[#3B006B] via-[#530F8C] to-[#FF3269] text-white text-xs sm:text-sm font-extrabold hover:brightness-105 inline-flex items-center gap-1.5 cursor-pointer shadow-sm"
                 >
-                  <Plus className="w-4 h-4" />
+                  <Plus className="w-4 h-4 text-[#F8CB46]" />
                   <span>Add Product</span>
                 </button>
               </div>
@@ -693,62 +691,62 @@ function AdminWorkspace({ currentUser }: { currentUser: AuthUser }) {
             {/* 1. DASHBOARD */}
             {tab === "dashboard" && (
               <div className="space-y-6">
-                {/* Primary 4 KPI Cards matching screenshot */}
+                {/* Primary 4 KPI Cards */}
                 <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
-                  <div className="bg-white border border-[#E2E8F0] rounded-xl p-5 shadow-2xs">
-                    <div className="text-xs font-medium text-[#64748B]">Total Products</div>
-                    <div className="text-3xl font-extrabold text-[#0F172A] mt-2">{totalProductsCount}</div>
+                  <div className="bg-white border border-[#E5E8F0] rounded-2xl p-5 shadow-2xs">
+                    <div className="text-xs font-semibold text-[#64748B]">Total Products</div>
+                    <div className="text-3xl font-black text-[#3B006B] mt-2">{totalProductsCount}</div>
                   </div>
-                  <div className="bg-white border border-[#E2E8F0] rounded-xl p-5 shadow-2xs">
-                    <div className="text-xs font-medium text-[#64748B]">Active Products</div>
-                    <div className="text-3xl font-extrabold text-[#109B6B] mt-2">{activeProductsCount}</div>
+                  <div className="bg-white border border-[#E5E8F0] rounded-2xl p-5 shadow-2xs">
+                    <div className="text-xs font-semibold text-[#64748B]">Active Products</div>
+                    <div className="text-3xl font-black text-[#0C831F] mt-2">{activeProductsCount}</div>
                   </div>
-                  <div className="bg-white border border-[#E2E8F0] rounded-xl p-5 shadow-2xs">
-                    <div className="text-xs font-medium text-[#64748B]">Total Stock Quantity</div>
-                    <div className="text-3xl font-extrabold text-[#0F172A] mt-2">{totalStockQty}</div>
+                  <div className="bg-white border border-[#E5E8F0] rounded-2xl p-5 shadow-2xs">
+                    <div className="text-xs font-semibold text-[#64748B]">Total Stock Quantity</div>
+                    <div className="text-3xl font-black text-[#3B006B] mt-2">{totalStockQty}</div>
                   </div>
-                  <div className="bg-white border border-[#E2E8F0] rounded-xl p-5 shadow-2xs">
-                    <div className="text-xs font-medium text-[#64748B]">Inactive Products</div>
-                    <div className="text-3xl font-extrabold text-[#B45309] mt-2">{inactiveProductsCount}</div>
+                  <div className="bg-white border border-[#E5E8F0] rounded-2xl p-5 shadow-2xs">
+                    <div className="text-xs font-semibold text-[#64748B]">Inactive Products</div>
+                    <div className="text-3xl font-black text-[#FF3269] mt-2">{inactiveProductsCount}</div>
                   </div>
                 </div>
 
-                {/* Quick Actions Bar matching screenshot */}
-                <div className="bg-white border border-[#E2E8F0] rounded-xl p-5 shadow-2xs space-y-4">
-                  <h2 className="text-base font-extrabold text-[#0F172A]">Quick Actions</h2>
+                {/* Quick Actions Bar */}
+                <div className="bg-white border border-[#E5E8F0] rounded-2xl p-5 shadow-2xs space-y-4">
+                  <h2 className="text-base font-extrabold text-[#3B006B]">Quick Actions</h2>
                   <div className="flex flex-wrap gap-3">
                     <button
                       type="button"
                       onClick={() => setTab("products")}
-                      className="px-4 py-2.5 rounded-lg bg-[#109B6B] text-white text-xs sm:text-sm font-bold hover:bg-[#0D8259] cursor-pointer"
+                      className="px-4 py-2.5 rounded-xl bg-gradient-to-r from-[#3B006B] to-[#FF3269] text-white text-xs sm:text-sm font-extrabold hover:brightness-105 cursor-pointer"
                     >
                       Manage Products
                     </button>
                     <button
                       type="button"
                       onClick={() => setTab("customers")}
-                      className="px-4 py-2.5 rounded-lg bg-[#EEF2F6] text-[#1E293B] text-xs sm:text-sm font-bold hover:bg-[#E2E8F0] cursor-pointer"
+                      className="px-4 py-2.5 rounded-xl bg-[#F3E8FF] text-[#3B006B] text-xs sm:text-sm font-bold hover:bg-[#E9D5FF] cursor-pointer"
                     >
                       Manage Customers
                     </button>
                     <button
                       type="button"
                       onClick={() => setTab("new_order")}
-                      className="px-4 py-2.5 rounded-lg bg-[#EEF2F6] text-[#1E293B] text-xs sm:text-sm font-bold hover:bg-[#E2E8F0] cursor-pointer"
+                      className="px-4 py-2.5 rounded-xl bg-[#F3E8FF] text-[#3B006B] text-xs sm:text-sm font-bold hover:bg-[#E9D5FF] cursor-pointer"
                     >
                       Create New Order
                     </button>
                     <button
                       type="button"
                       onClick={() => setTab("stock")}
-                      className="px-4 py-2.5 rounded-lg bg-[#EEF2F6] text-[#1E293B] text-xs sm:text-sm font-bold hover:bg-[#E2E8F0] cursor-pointer"
+                      className="px-4 py-2.5 rounded-xl bg-[#F3E8FF] text-[#3B006B] text-xs sm:text-sm font-bold hover:bg-[#E9D5FF] cursor-pointer"
                     >
                       Stock Management
                     </button>
                     <button
                       type="button"
                       onClick={() => setTab("packing")}
-                      className="px-4 py-2.5 rounded-lg bg-[#EEF2F6] text-[#1E293B] text-xs sm:text-sm font-bold hover:bg-[#E2E8F0] cursor-pointer"
+                      className="px-4 py-2.5 rounded-xl bg-[#F3E8FF] text-[#3B006B] text-xs sm:text-sm font-bold hover:bg-[#E9D5FF] cursor-pointer"
                     >
                       Packing List ({activePackingOrders.length})
                     </button>
@@ -759,14 +757,14 @@ function AdminWorkspace({ currentUser }: { currentUser: AuthUser }) {
                 <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
                   <div className="bg-white border border-[#E2E8F0] rounded-xl p-4">
                     <div className="text-xs text-[#64748B]">Daily / Monthly Sales</div>
-                    <div className="text-xl font-extrabold text-[#132238] mt-1">
+                    <div className="text-xl font-extrabold text-[#3B006B] mt-1">
                       ₹{Number(analytics?.revenue?.daily?.revenue || 0).toFixed(0)} / ₹
                       {Number(analytics?.revenue?.monthly?.revenue || 0).toFixed(0)}
                     </div>
                   </div>
                   <div className="bg-white border border-[#E2E8F0] rounded-xl p-4">
                     <div className="text-xs text-[#64748B]">Estimated Profit (30d)</div>
-                    <div className="text-xl font-extrabold text-[#109B6B] mt-1">
+                    <div className="text-xl font-extrabold text-[#0C831F] mt-1">
                       ₹{Number(analytics?.profitSummary?.estimated_profit || 0).toFixed(0)}
                     </div>
                   </div>
@@ -778,7 +776,7 @@ function AdminWorkspace({ currentUser }: { currentUser: AuthUser }) {
                   </div>
                   <div className="bg-white border border-[#E2E8F0] rounded-xl p-4">
                     <div className="text-xs text-[#64748B]">Open Customer Requests</div>
-                    <div className="text-xl font-extrabold text-[#132238] mt-1">
+                    <div className="text-xl font-extrabold text-[#3B006B] mt-1">
                       {analytics?.counts?.open_complaints ?? complaints.filter((c) => c.status === "open").length}
                     </div>
                   </div>
@@ -787,7 +785,7 @@ function AdminWorkspace({ currentUser }: { currentUser: AuthUser }) {
                 {/* Most Bought Categories + Most Bought Items + Alerts */}
                 <div className="grid lg:grid-cols-2 gap-6">
                   <div className="bg-white border border-[#E2E8F0] rounded-xl p-5 space-y-3">
-                    <h3 className="text-base font-extrabold text-[#0F172A]">Most Bought Categories</h3>
+                    <h3 className="text-base font-extrabold text-[#3B006B]">Most Bought Categories</h3>
                     {(analytics?.categoryBreakdown || []).length === 0 ? (
                       <p className="text-xs text-[#64748B]">No completed order data yet.</p>
                     ) : (
@@ -798,10 +796,10 @@ function AdminWorkspace({ currentUser }: { currentUser: AuthUser }) {
                             className="p-3 rounded-lg bg-[#F8FAFC] border border-[#E2E8F0] flex justify-between text-xs"
                           >
                             <div>
-                              <div className="font-bold text-[#0F172A]">{c.category_name}</div>
+                              <div className="font-bold text-[#3B006B]">{c.category_name}</div>
                               <div className="text-[#64748B]">{c.units} units sold</div>
                             </div>
-                            <div className="font-extrabold text-[#109B6B]">₹{Number(c.revenue).toFixed(0)}</div>
+                            <div className="font-extrabold text-[#0C831F]">₹{Number(c.revenue).toFixed(0)}</div>
                           </div>
                         ))}
                       </div>
@@ -809,7 +807,7 @@ function AdminWorkspace({ currentUser }: { currentUser: AuthUser }) {
                   </div>
 
                   <div className="bg-white border border-[#E2E8F0] rounded-xl p-5 space-y-3">
-                    <h3 className="text-base font-extrabold text-[#0F172A]">Most Bought Items</h3>
+                    <h3 className="text-base font-extrabold text-[#3B006B]">Most Bought Items</h3>
                     {(analytics?.topProducts || []).length === 0 ? (
                       <p className="text-xs text-[#64748B]">No completed order items yet.</p>
                     ) : (
@@ -820,12 +818,12 @@ function AdminWorkspace({ currentUser }: { currentUser: AuthUser }) {
                             className="p-3 rounded-lg bg-[#F8FAFC] border border-[#E2E8F0] flex justify-between text-xs"
                           >
                             <div>
-                              <div className="font-bold text-[#0F172A]">
+                              <div className="font-bold text-[#3B006B]">
                                 #{idx + 1} {item.product_name} {item.unit ? `(${item.unit})` : ""}
                               </div>
                               <div className="text-[#64748B]">{item.units} units bought</div>
                             </div>
-                            <div className="font-extrabold text-[#109B6B]">₹{Number(item.revenue).toFixed(0)}</div>
+                            <div className="font-extrabold text-[#0C831F]">₹{Number(item.revenue).toFixed(0)}</div>
                           </div>
                         ))}
                       </div>
@@ -843,7 +841,7 @@ function AdminWorkspace({ currentUser }: { currentUser: AuthUser }) {
                     onSubmit={saveProduct}
                     className="lg:col-span-5 bg-white border border-[#E2E8F0] rounded-xl p-5 space-y-3"
                   >
-                    <h2 className="text-base font-extrabold text-[#0F172A]">
+                    <h2 className="text-base font-extrabold text-[#3B006B]">
                       {editingProdId ? "Edit Product" : "Add / Update Product"}
                     </h2>
                     <div className="grid grid-cols-2 gap-2.5 text-xs">
@@ -955,7 +953,7 @@ function AdminWorkspace({ currentUser }: { currentUser: AuthUser }) {
                           type="checkbox"
                           checked={prodForm.is_featured}
                           onChange={(e) => setProdForm({ ...prodForm, is_featured: e.target.checked })}
-                          className="accent-[#109B6B]"
+                          className="accent-[#0C831F]"
                         />
                         Featured Item
                       </label>
@@ -980,7 +978,7 @@ function AdminWorkspace({ currentUser }: { currentUser: AuthUser }) {
                           placeholder="Image URL"
                           className="flex-1 px-3 py-2 rounded-lg border border-[#E2E8F0]"
                         />
-                        <label className="px-3 py-2 rounded-lg bg-[#EEF2F6] text-[#132238] font-bold cursor-pointer inline-flex items-center gap-1">
+                        <label className="px-3 py-2 rounded-lg bg-[#F3E8FF] text-[#3B006B] text-[#3B006B] font-bold cursor-pointer inline-flex items-center gap-1">
                           <Upload className="w-3.5 h-3.5" />
                           <span>{uploadingImg ? "..." : "Upload"}</span>
                           <input type="file" accept="image/*" onChange={handleImageUpload} className="hidden" />
@@ -990,7 +988,7 @@ function AdminWorkspace({ currentUser }: { currentUser: AuthUser }) {
                     <div className="flex gap-2">
                       <button
                         type="submit"
-                        className="flex-1 py-2.5 rounded-lg bg-[#109B6B] text-white text-xs font-bold cursor-pointer"
+                        className="flex-1 py-2.5 rounded-lg bg-[#0C831F] text-white text-xs font-bold cursor-pointer"
                       >
                         {editingProdId ? "Update Product" : "Save Product"}
                       </button>
@@ -998,7 +996,7 @@ function AdminWorkspace({ currentUser }: { currentUser: AuthUser }) {
                         <button
                           type="button"
                           onClick={resetProdForm}
-                          className="px-4 py-2.5 rounded-lg bg-[#EEF2F6] text-xs font-bold cursor-pointer"
+                          className="px-4 py-2.5 rounded-lg bg-[#F3E8FF] text-[#3B006B] text-xs font-bold cursor-pointer"
                         >
                           Cancel
                         </button>
@@ -1010,7 +1008,7 @@ function AdminWorkspace({ currentUser }: { currentUser: AuthUser }) {
                     {/* Bulk CSV Product Import */}
                     <div className="bg-white border border-[#E2E8F0] rounded-xl p-5 space-y-3">
                       <div className="flex flex-wrap items-center justify-between gap-2">
-                        <h3 className="text-sm font-extrabold text-[#0F172A]">Bulk CSV Product Import</h3>
+                        <h3 className="text-sm font-extrabold text-[#3B006B]">Bulk CSV Product Import</h3>
                         <span className="text-[11px] text-[#64748B]">
                           Columns: Name,Category,Price,Unit,Stock,SKU,Brand,MRP,Cost
                         </span>
@@ -1025,7 +1023,7 @@ function AdminWorkspace({ currentUser }: { currentUser: AuthUser }) {
                       <button
                         type="button"
                         onClick={handleBulkCsvImport}
-                        className="px-4 py-2 rounded-lg bg-[#132238] text-white text-xs font-bold cursor-pointer"
+                        className="px-4 py-2 rounded-lg bg-[#3B006B] text-white text-xs font-bold cursor-pointer"
                       >
                         Import CSV Rows
                       </button>
@@ -1033,7 +1031,7 @@ function AdminWorkspace({ currentUser }: { currentUser: AuthUser }) {
 
                     {/* Bulk Pricing Manager */}
                     <div className="bg-white border border-[#E2E8F0] rounded-xl p-5 space-y-3">
-                      <h3 className="text-sm font-extrabold text-[#0F172A]">Category & Bulk Pricing Manager</h3>
+                      <h3 className="text-sm font-extrabold text-[#3B006B]">Category & Bulk Pricing Manager</h3>
                       <div className="grid sm:grid-cols-4 gap-2 text-xs">
                         <select
                           value={bulkPricing.category_id}
@@ -1076,14 +1074,14 @@ function AdminWorkspace({ currentUser }: { currentUser: AuthUser }) {
                         <button
                           type="button"
                           onClick={() => runBulkPricing(true)}
-                          className="px-3.5 py-2 rounded-lg bg-[#EEF2F6] text-xs font-bold cursor-pointer"
+                          className="px-3.5 py-2 rounded-lg bg-[#F3E8FF] text-[#3B006B] text-xs font-bold cursor-pointer"
                         >
                           Preview Changes
                         </button>
                         <button
                           type="button"
                           onClick={() => runBulkPricing(false)}
-                          className="px-3.5 py-2 rounded-lg bg-[#109B6B] text-white text-xs font-bold cursor-pointer"
+                          className="px-3.5 py-2 rounded-lg bg-[#0C831F] text-white text-xs font-bold cursor-pointer"
                         >
                           Apply Bulk Pricing
                         </button>
@@ -1113,7 +1111,7 @@ function AdminWorkspace({ currentUser }: { currentUser: AuthUser }) {
                               <button
                                 type="button"
                                 onClick={() => undoPriceChange(h.id)}
-                                className="inline-flex items-center gap-1 text-[#132238] font-bold hover:underline cursor-pointer"
+                                className="inline-flex items-center gap-1 text-[#3B006B] font-bold hover:underline cursor-pointer"
                               >
                                 <Undo2 className="w-3 h-3" /> Undo
                               </button>
@@ -1153,7 +1151,7 @@ function AdminWorkspace({ currentUser }: { currentUser: AuthUser }) {
                           ])
                         )
                       }
-                      className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-[#EEF2F6] text-xs font-bold cursor-pointer"
+                      className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-[#F3E8FF] text-[#3B006B] text-xs font-bold cursor-pointer"
                     >
                       <Download className="w-3.5 h-3.5" /> Export CSV
                     </button>
@@ -1176,7 +1174,7 @@ function AdminWorkspace({ currentUser }: { currentUser: AuthUser }) {
                           return (
                             <tr key={p.id} className="border-t border-[#E2E8F0]">
                               <td className="p-3.5">
-                                <div className="font-bold text-[#0F172A]">{p.name}</div>
+                                <div className="font-bold text-[#3B006B]">{p.name}</div>
                                 <div className="text-[11px] text-[#64748B]">
                                   {p.category_name} • {p.unit}
                                 </div>
@@ -1185,7 +1183,7 @@ function AdminWorkspace({ currentUser }: { currentUser: AuthUser }) {
                                 {p.sku || "—"} / {p.brand || "—"}
                               </td>
                               <td className="p-3.5">
-                                <span className="font-bold text-[#0F172A]">₹{p.price}</span>
+                                <span className="font-bold text-[#3B006B]">₹{p.price}</span>
                                 {p.purchase_price > 0 && (
                                   <span className="text-[11px] text-[#64748B] block">Cost ₹{p.purchase_price}</span>
                                 )}
@@ -1230,7 +1228,7 @@ function AdminWorkspace({ currentUser }: { currentUser: AuthUser }) {
                                     });
                                     window.scrollTo({ top: 0, behavior: "smooth" });
                                   }}
-                                  className="text-[#132238] hover:text-[#109B6B] cursor-pointer"
+                                  className="text-[#3B006B] hover:text-[#0C831F] cursor-pointer"
                                 >
                                   <Edit3 className="w-4 h-4" />
                                 </button>
@@ -1256,7 +1254,7 @@ function AdminWorkspace({ currentUser }: { currentUser: AuthUser }) {
             {tab === "offers" && (
               <div className="grid lg:grid-cols-2 gap-6">
                 <div className="bg-white border border-[#E2E8F0] rounded-xl p-5 space-y-4">
-                  <h2 className="text-base font-extrabold text-[#0F172A]">Coupons & Promo Codes</h2>
+                  <h2 className="text-base font-extrabold text-[#3B006B]">Coupons & Promo Codes</h2>
                   <form
                     onSubmit={async (e) => {
                       e.preventDefault();
@@ -1330,7 +1328,7 @@ function AdminWorkspace({ currentUser }: { currentUser: AuthUser }) {
                     />
                     <button
                       type="submit"
-                      className="col-span-2 py-2.5 rounded-lg bg-[#109B6B] text-white font-bold cursor-pointer"
+                      className="col-span-2 py-2.5 rounded-lg bg-[#0C831F] text-white font-bold cursor-pointer"
                     >
                       Create Offer
                     </button>
@@ -1358,7 +1356,7 @@ function AdminWorkspace({ currentUser }: { currentUser: AuthUser }) {
                 </div>
 
                 <div className="bg-white border border-[#E2E8F0] rounded-xl p-5 space-y-4">
-                  <h2 className="text-base font-extrabold text-[#0F172A]">Homepage Banners & Reviews</h2>
+                  <h2 className="text-base font-extrabold text-[#3B006B]">Homepage Banners & Reviews</h2>
                   <form
                     onSubmit={async (e) => {
                       e.preventDefault();
@@ -1396,7 +1394,7 @@ function AdminWorkspace({ currentUser }: { currentUser: AuthUser }) {
                       placeholder="Banner Subtitle"
                       className="w-full px-3 py-2 rounded-lg border border-[#E2E8F0]"
                     />
-                    <button type="submit" className="w-full py-2 rounded-lg bg-[#132238] text-white font-bold cursor-pointer">
+                    <button type="submit" className="w-full py-2 rounded-lg bg-[#3B006B] text-white font-bold cursor-pointer">
                       Publish Banner
                     </button>
                   </form>
@@ -1465,7 +1463,7 @@ function AdminWorkspace({ currentUser }: { currentUser: AuthUser }) {
                         placeholder="Quote..."
                         className="col-span-2 px-2.5 py-2 rounded-lg border border-[#E2E8F0]"
                       />
-                      <button type="submit" className="col-span-2 py-2 rounded-lg bg-[#109B6B] text-white font-bold cursor-pointer">
+                      <button type="submit" className="col-span-2 py-2 rounded-lg bg-[#0C831F] text-white font-bold cursor-pointer">
                         {editingReviewId ? "Update Review" : "Add Review"}
                       </button>
                     </form>
@@ -1496,7 +1494,7 @@ function AdminWorkspace({ currentUser }: { currentUser: AuthUser }) {
             {tab === "new_order" && (
               <div className="grid lg:grid-cols-12 gap-6 items-start">
                 <div className="lg:col-span-7 bg-white border border-[#E2E8F0] rounded-xl p-5 space-y-4">
-                  <h2 className="text-base font-extrabold text-[#0F172A]">Create Store / WhatsApp Order</h2>
+                  <h2 className="text-base font-extrabold text-[#3B006B]">Create Store / WhatsApp Order</h2>
                   <div className="flex flex-wrap gap-2 text-xs">
                     <select
                       value={posProductId}
@@ -1524,7 +1522,7 @@ function AdminWorkspace({ currentUser }: { currentUser: AuthUser }) {
                           return [...prev, { product_id: p.id, name: p.name, price: Number(p.price), quantity: 1 }];
                         });
                       }}
-                      className="px-4 py-2 rounded-lg bg-[#109B6B] text-white font-bold cursor-pointer"
+                      className="px-4 py-2 rounded-lg bg-[#0C831F] text-white font-bold cursor-pointer"
                     >
                       + Add Item
                     </button>
@@ -1578,7 +1576,7 @@ function AdminWorkspace({ currentUser }: { currentUser: AuthUser }) {
                   }}
                   className="lg:col-span-5 bg-white border border-[#E2E8F0] rounded-xl p-5 space-y-3 text-xs"
                 >
-                  <h3 className="text-base font-extrabold text-[#0F172A]">Customer & Dispatch</h3>
+                  <h3 className="text-base font-extrabold text-[#3B006B]">Customer & Dispatch</h3>
                   <input
                     required
                     value={posCustomerName}
@@ -1617,7 +1615,7 @@ function AdminWorkspace({ currentUser }: { currentUser: AuthUser }) {
                   </div>
                   <button
                     type="submit"
-                    className="w-full py-2.5 rounded-lg bg-[#109B6B] text-white font-bold cursor-pointer"
+                    className="w-full py-2.5 rounded-lg bg-[#0C831F] text-white font-bold cursor-pointer"
                   >
                     Create Order & Generate WhatsApp Summary
                   </button>
@@ -1664,12 +1662,12 @@ function AdminWorkspace({ currentUser }: { currentUser: AuthUser }) {
                         })
                         .map((c) => (
                           <tr key={c.id} className="border-t border-[#E2E8F0]">
-                            <td className="p-3.5 font-bold text-[#0F172A]">{c.full_name}</td>
+                            <td className="p-3.5 font-bold text-[#3B006B]">{c.full_name}</td>
                             <td className="p-3.5 text-[#475569]">
                               {c.phone} {c.email ? `• ${c.email}` : ""}
                             </td>
                             <td className="p-3.5">{c.order_count || 0}</td>
-                            <td className="p-3.5 font-bold text-[#109B6B]">₹{Number(c.total_spend || 0).toFixed(0)}</td>
+                            <td className="p-3.5 font-bold text-[#0C831F]">₹{Number(c.total_spend || 0).toFixed(0)}</td>
                             <td className="p-3.5">
                               <span
                                 className={`px-2 py-0.5 rounded-full text-[11px] font-bold ${
@@ -1693,7 +1691,7 @@ function AdminWorkspace({ currentUser }: { currentUser: AuthUser }) {
                                     loadAll();
                                   }
                                 }}
-                                className="px-2.5 py-1 rounded-md bg-[#EEF2F6] font-bold cursor-pointer"
+                                className="px-2.5 py-1 rounded-md bg-[#F3E8FF] text-[#3B006B] font-bold cursor-pointer"
                               >
                                 {c.is_blocked ? "Unblock" : "Block"}
                               </button>
@@ -1762,7 +1760,7 @@ function AdminWorkspace({ currentUser }: { currentUser: AuthUser }) {
                         ])
                       )
                     }
-                    className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-[#EEF2F6] text-xs font-bold cursor-pointer"
+                    className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-[#F3E8FF] text-[#3B006B] text-xs font-bold cursor-pointer"
                   >
                     <Download className="w-3.5 h-3.5" /> Export Orders CSV
                   </button>
@@ -1784,7 +1782,7 @@ function AdminWorkspace({ currentUser }: { currentUser: AuthUser }) {
                     <tbody>
                       {filteredOrders.map((o) => (
                         <tr key={o.id} className="border-t border-[#E2E8F0]">
-                          <td className="p-3.5 font-bold text-[#132238]">{o.order_number}</td>
+                          <td className="p-3.5 font-bold text-[#3B006B]">{o.order_number}</td>
                           <td className="p-3.5">
                             <div className="font-bold">{o.customer_name}</div>
                             <div className="text-[11px] text-[#64748B]">
@@ -1830,7 +1828,7 @@ function AdminWorkspace({ currentUser }: { currentUser: AuthUser }) {
                             <button
                               type="button"
                               onClick={() => printInvoice(o)}
-                              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#EEF2F6] font-bold cursor-pointer"
+                              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#F3E8FF] text-[#3B006B] font-bold cursor-pointer"
                             >
                               <Printer className="w-3.5 h-3.5" /> Bill
                             </button>
@@ -1846,7 +1844,7 @@ function AdminWorkspace({ currentUser }: { currentUser: AuthUser }) {
             {/* 7. CUSTOMER REQUESTS */}
             {tab === "requests" && (
               <div className="bg-white border border-[#E2E8F0] rounded-xl p-5 space-y-4">
-                <h2 className="text-base font-extrabold text-[#0F172A]">Customer Requests & Complaints</h2>
+                <h2 className="text-base font-extrabold text-[#3B006B]">Customer Requests & Complaints</h2>
                 {complaints.length === 0 ? (
                   <p className="text-xs text-[#64748B]">No customer support requests logged yet.</p>
                 ) : (
@@ -1854,13 +1852,13 @@ function AdminWorkspace({ currentUser }: { currentUser: AuthUser }) {
                     {complaints.map((c) => (
                       <div key={c.id} className="p-4 rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] flex flex-wrap justify-between gap-4 text-xs">
                         <div className="space-y-1 max-w-xl">
-                          <div className="font-extrabold text-[#0F172A]">
+                          <div className="font-extrabold text-[#3B006B]">
                             {c.customer_name} ({c.customer_phone}) • <span className="uppercase">{c.category}</span>
-                            {c.order_number && <span className="ml-2 text-[#109B6B]">#{c.order_number}</span>}
+                            {c.order_number && <span className="ml-2 text-[#0C831F]">#{c.order_number}</span>}
                           </div>
                           <p className="text-[#334155]">{c.message}</p>
                           {c.resolution_notes && (
-                            <p className="text-[#109B6B] font-semibold">Resolution: {c.resolution_notes}</p>
+                            <p className="text-[#0C831F] font-semibold">Resolution: {c.resolution_notes}</p>
                           )}
                         </div>
                         <div className="flex items-center gap-2">
@@ -1908,13 +1906,13 @@ function AdminWorkspace({ currentUser }: { currentUser: AuthUser }) {
                     ).length;
                     return (
                       <div key={rider.id} className="bg-white border border-[#E2E8F0] rounded-xl p-5 space-y-2 text-xs">
-                        <div className="font-extrabold text-sm text-[#0F172A]">{rider.full_name}</div>
+                        <div className="font-extrabold text-sm text-[#3B006B]">{rider.full_name}</div>
                         <div className="text-[#64748B]">
                           {rider.phone} • {rider.vehicle_info || "Fleet Rider"}
                         </div>
                         <div className="flex gap-3 pt-1 font-bold">
                           <span className="text-amber-600">{activeAssigned} active</span>
-                          <span className="text-[#109B6B]">{completedCount} delivered</span>
+                          <span className="text-[#0C831F]">{completedCount} delivered</span>
                         </div>
                       </div>
                     );
@@ -1923,7 +1921,7 @@ function AdminWorkspace({ currentUser }: { currentUser: AuthUser }) {
 
                 <div className="bg-white border border-[#E2E8F0] rounded-xl overflow-x-auto">
                   <div className="p-4 border-b border-[#E2E8F0] flex items-center gap-2 font-extrabold text-sm">
-                    <Car className="w-4 h-4 text-[#109B6B]" /> Cab Dispatch Queue
+                    <Car className="w-4 h-4 text-[#0C831F]" /> Cab Dispatch Queue
                   </div>
                   <table className="w-full text-left text-xs">
                     <thead className="bg-[#F8FAFC] text-[#475569] uppercase">
@@ -2005,14 +2003,14 @@ function AdminWorkspace({ currentUser }: { currentUser: AuthUser }) {
                   }}
                   className="lg:col-span-4 bg-white border border-[#E2E8F0] rounded-xl p-5 space-y-2.5 text-xs"
                 >
-                  <h2 className="text-base font-extrabold text-[#0F172A]">Add Vendor / Supplier</h2>
+                  <h2 className="text-base font-extrabold text-[#3B006B]">Add Vendor / Supplier</h2>
                   <input required value={supplierForm.name} onChange={(e) => setSupplierForm({ ...supplierForm, name: e.target.value })} placeholder="Company / Vendor Name *" className="w-full px-3 py-2 rounded-lg border border-[#E2E8F0]" />
                   <input value={supplierForm.contact_person} onChange={(e) => setSupplierForm({ ...supplierForm, contact_person: e.target.value })} placeholder="Contact Person" className="w-full px-3 py-2 rounded-lg border border-[#E2E8F0]" />
                   <input value={supplierForm.phone} onChange={(e) => setSupplierForm({ ...supplierForm, phone: e.target.value })} placeholder="Phone Number" className="w-full px-3 py-2 rounded-lg border border-[#E2E8F0]" />
                   <input value={supplierForm.email} onChange={(e) => setSupplierForm({ ...supplierForm, email: e.target.value })} placeholder="Email" className="w-full px-3 py-2 rounded-lg border border-[#E2E8F0]" />
                   <input value={supplierForm.gstin} onChange={(e) => setSupplierForm({ ...supplierForm, gstin: e.target.value })} placeholder="GSTIN" className="w-full px-3 py-2 rounded-lg border border-[#E2E8F0]" />
                   <input value={supplierForm.address} onChange={(e) => setSupplierForm({ ...supplierForm, address: e.target.value })} placeholder="Address" className="w-full px-3 py-2 rounded-lg border border-[#E2E8F0]" />
-                  <button type="submit" className="w-full py-2.5 rounded-lg bg-[#109B6B] text-white font-bold cursor-pointer">
+                  <button type="submit" className="w-full py-2.5 rounded-lg bg-[#0C831F] text-white font-bold cursor-pointer">
                     Save Supplier
                   </button>
                 </form>
@@ -2031,7 +2029,7 @@ function AdminWorkspace({ currentUser }: { currentUser: AuthUser }) {
                       {suppliers.map((s) => (
                         <tr key={s.id} className="border-t border-[#E2E8F0]">
                           <td className="p-3.5">
-                            <div className="font-bold text-[#0F172A]">{s.name}</div>
+                            <div className="font-bold text-[#3B006B]">{s.name}</div>
                             <div className="text-[11px] text-[#64748B]">{s.address}</div>
                           </td>
                           <td className="p-3.5">{s.contact_person} • {s.phone}</td>
@@ -2061,11 +2059,11 @@ function AdminWorkspace({ currentUser }: { currentUser: AuthUser }) {
               <div className="grid lg:grid-cols-12 gap-6">
                 <div className="lg:col-span-5 bg-white border border-[#E2E8F0] rounded-xl p-5 space-y-3">
                   <div className="flex justify-between items-center">
-                    <h2 className="text-base font-extrabold text-[#0F172A]">Consolidated Picking List</h2>
+                    <h2 className="text-base font-extrabold text-[#3B006B]">Consolidated Picking List</h2>
                     <button
                       type="button"
                       onClick={() => window.print()}
-                      className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-[#EEF2F6] text-xs font-bold cursor-pointer"
+                      className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-[#F3E8FF] text-[#3B006B] text-xs font-bold cursor-pointer"
                     >
                       <Printer className="w-3.5 h-3.5" /> Print
                     </button>
@@ -2077,7 +2075,7 @@ function AdminWorkspace({ currentUser }: { currentUser: AuthUser }) {
                       {consolidatedPacking.map((it) => (
                         <div key={`${it.name}-${it.unit}`} className="p-3 rounded-lg bg-[#F8FAFC] border border-[#E2E8F0] flex justify-between text-xs">
                           <span className="font-bold">{it.name} ({it.unit})</span>
-                          <span className="font-extrabold text-[#109B6B]">× {it.qty}</span>
+                          <span className="font-extrabold text-[#0C831F]">× {it.qty}</span>
                         </div>
                       ))}
                     </div>
@@ -2085,7 +2083,7 @@ function AdminWorkspace({ currentUser }: { currentUser: AuthUser }) {
                 </div>
 
                 <div className="lg:col-span-7 bg-white border border-[#E2E8F0] rounded-xl p-5 space-y-3">
-                  <h2 className="text-base font-extrabold text-[#0F172A]">Orders Pending Packing ({activePackingOrders.length})</h2>
+                  <h2 className="text-base font-extrabold text-[#3B006B]">Orders Pending Packing ({activePackingOrders.length})</h2>
                   {activePackingOrders.map((o) => (
                     <div key={o.id} className="p-4 rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] flex flex-wrap items-center justify-between gap-3 text-xs">
                       <div>
@@ -2097,7 +2095,7 @@ function AdminWorkspace({ currentUser }: { currentUser: AuthUser }) {
                       <button
                         type="button"
                         onClick={() => updateOrder(o.id, { order_status: "ready_for_pickup" })}
-                        className="px-3.5 py-2 rounded-lg bg-[#109B6B] text-white font-bold cursor-pointer"
+                        className="px-3.5 py-2 rounded-lg bg-[#0C831F] text-white font-bold cursor-pointer"
                       >
                         Mark Ready
                       </button>
@@ -2130,7 +2128,7 @@ function AdminWorkspace({ currentUser }: { currentUser: AuthUser }) {
                     }}
                     className="lg:col-span-4 bg-white border border-[#E2E8F0] rounded-xl p-5 space-y-2.5 text-xs"
                   >
-                    <h2 className="text-base font-extrabold text-[#0F172A]">
+                    <h2 className="text-base font-extrabold text-[#3B006B]">
                       {editingStaffId ? "Edit Staff Member" : "Add Staff Account"}
                     </h2>
                     <input required value={staffForm.full_name} onChange={(e) => setStaffForm({ ...staffForm, full_name: e.target.value })} placeholder="Full Name *" className="w-full px-3 py-2 rounded-lg border border-[#E2E8F0]" />
@@ -2144,18 +2142,18 @@ function AdminWorkspace({ currentUser }: { currentUser: AuthUser }) {
                       <option value="admin">Admin</option>
                     </select>
                     <input value={staffForm.vehicle_info} onChange={(e) => setStaffForm({ ...staffForm, vehicle_info: e.target.value })} placeholder="Department / Vehicle Info" className="w-full px-3 py-2 rounded-lg border border-[#E2E8F0]" />
-                    <button type="submit" className="w-full py-2.5 rounded-lg bg-[#109B6B] text-white font-bold cursor-pointer">
+                    <button type="submit" className="w-full py-2.5 rounded-lg bg-[#0C831F] text-white font-bold cursor-pointer">
                       {editingStaffId ? "Save Changes" : "Create Account"}
                     </button>
                   </form>
 
                   <div className="lg:col-span-8 bg-white border border-[#E2E8F0] rounded-xl p-5 space-y-4">
-                    <h2 className="text-base font-extrabold text-[#0F172A]">Staff Directory ({staff.length})</h2>
+                    <h2 className="text-base font-extrabold text-[#3B006B]">Staff Directory ({staff.length})</h2>
                     <div className="space-y-2 max-h-72 overflow-y-auto">
                       {staff.map((s) => (
                         <div key={s.id} className="p-3 rounded-lg bg-[#F8FAFC] border border-[#E2E8F0] flex flex-wrap justify-between items-center gap-2 text-xs">
                           <div>
-                            <div className="font-bold text-[#0F172A]">
+                            <div className="font-bold text-[#3B006B]">
                               {s.full_name} <span className="uppercase text-[10px] px-2 py-0.5 rounded bg-[#E2E8F0] ml-1">{s.role}</span>
                             </div>
                             <div className="text-[#64748B]">{s.email} • {s.phone}</div>
@@ -2201,7 +2199,7 @@ function AdminWorkspace({ currentUser }: { currentUser: AuthUser }) {
                 {/* Assign Tasks & Attendance */}
                 <div className="grid lg:grid-cols-2 gap-6">
                   <div className="bg-white border border-[#E2E8F0] rounded-xl p-5 space-y-3 text-xs">
-                    <h3 className="text-base font-extrabold text-[#0F172A]">Assign Employee Tasks</h3>
+                    <h3 className="text-base font-extrabold text-[#3B006B]">Assign Employee Tasks</h3>
                     <form
                       onSubmit={async (e) => {
                         e.preventDefault();
@@ -2243,7 +2241,7 @@ function AdminWorkspace({ currentUser }: { currentUser: AuthUser }) {
                         placeholder="Task Title *"
                         className="col-span-2 px-3 py-2 rounded-lg border border-[#E2E8F0]"
                       />
-                      <button type="submit" className="col-span-2 py-2 rounded-lg bg-[#132238] text-white font-bold cursor-pointer">
+                      <button type="submit" className="col-span-2 py-2 rounded-lg bg-[#3B006B] text-white font-bold cursor-pointer">
                         Assign Task
                       </button>
                     </form>
@@ -2262,7 +2260,7 @@ function AdminWorkspace({ currentUser }: { currentUser: AuthUser }) {
                   </div>
 
                   <div className="bg-white border border-[#E2E8F0] rounded-xl p-5 space-y-3 text-xs">
-                    <h3 className="text-base font-extrabold text-[#0F172A]">Staff Attendance & Leave Logs</h3>
+                    <h3 className="text-base font-extrabold text-[#3B006B]">Staff Attendance & Leave Logs</h3>
                     <div className="space-y-2 max-h-72 overflow-y-auto">
                       {attendance.map((a) => (
                         <div key={a.id} className="p-3 rounded-lg bg-[#F8FAFC] border border-[#E2E8F0] flex justify-between items-center">
@@ -2282,7 +2280,7 @@ function AdminWorkspace({ currentUser }: { currentUser: AuthUser }) {
                                   });
                                   loadAll();
                                 }}
-                                className="px-2 py-1 rounded bg-[#109B6B] text-white font-bold cursor-pointer"
+                                className="px-2 py-1 rounded bg-[#0C831F] text-white font-bold cursor-pointer"
                               >
                                 Approve
                               </button>
@@ -2316,7 +2314,7 @@ function AdminWorkspace({ currentUser }: { currentUser: AuthUser }) {
                 {/* Role Permissions Matrix */}
                 <div className="bg-white border border-[#E2E8F0] rounded-xl p-5 space-y-4">
                   <div className="flex flex-wrap items-center justify-between gap-3">
-                    <h3 className="text-base font-extrabold text-[#0F172A]">Role Permissions Matrix</h3>
+                    <h3 className="text-base font-extrabold text-[#3B006B]">Role Permissions Matrix</h3>
                     <div className="flex flex-wrap gap-1.5">
                       {(["all", "manager", "employee", "delivery", "admin"] as const).map((rf) => (
                         <button
@@ -2324,7 +2322,7 @@ function AdminWorkspace({ currentUser }: { currentUser: AuthUser }) {
                           type="button"
                           onClick={() => setPermRoleFilter(rf)}
                           className={`px-3 py-1 rounded-full text-xs font-bold capitalize cursor-pointer ${
-                            permRoleFilter === rf ? "bg-[#132238] text-white" : "bg-[#EEF2F6] text-[#1E293B]"
+                            permRoleFilter === rf ? "bg-[#3B006B] text-white" : "bg-[#F3E8FF] text-[#3B006B] text-[#1E293B]"
                           }`}
                         >
                           {rf === "all" ? "All Roles" : rf}
@@ -2349,7 +2347,7 @@ function AdminWorkspace({ currentUser }: { currentUser: AuthUser }) {
                           .filter((p) => permRoleFilter === "all" || p.role === permRoleFilter)
                           .map((p) => (
                             <tr key={`${p.role}-${p.module_name}`} className="border-t border-[#E2E8F0]">
-                              <td className="p-3 font-bold uppercase text-[#132238]">{p.role}</td>
+                              <td className="p-3 font-bold uppercase text-[#3B006B]">{p.role}</td>
                               <td className="p-3 font-semibold">{MODULE_LABELS[p.module_name] || p.module_name}</td>
                               {(["can_view", "can_create", "can_edit", "can_delete"] as const).map((field) => (
                                 <td key={field} className="p-3">
@@ -2399,7 +2397,7 @@ function AdminWorkspace({ currentUser }: { currentUser: AuthUser }) {
                   }}
                   className="lg:col-span-4 bg-white border border-[#E2E8F0] rounded-xl p-5 space-y-2.5 text-xs"
                 >
-                  <h2 className="text-base font-extrabold text-[#0F172A]">Log Stock Movement</h2>
+                  <h2 className="text-base font-extrabold text-[#3B006B]">Log Stock Movement</h2>
                   <select
                     value={stockMoveForm.product_id}
                     onChange={(e) => setStockMoveForm({ ...stockMoveForm, product_id: e.target.value })}
@@ -2458,7 +2456,7 @@ function AdminWorkspace({ currentUser }: { currentUser: AuthUser }) {
                     placeholder="Reason / Notes"
                     className="w-full px-3 py-2 rounded-lg border border-[#E2E8F0]"
                   />
-                  <button type="submit" className="w-full py-2.5 rounded-lg bg-[#109B6B] text-white font-bold cursor-pointer">
+                  <button type="submit" className="w-full py-2.5 rounded-lg bg-[#0C831F] text-white font-bold cursor-pointer">
                     Record Stock Movement
                   </button>
                 </form>
@@ -2478,7 +2476,7 @@ function AdminWorkspace({ currentUser }: { currentUser: AuthUser }) {
                   )}
 
                   <div className="bg-white border border-[#E2E8F0] rounded-xl p-5 space-y-3">
-                    <h3 className="text-base font-extrabold text-[#0F172A]">Recent Stock Ledger</h3>
+                    <h3 className="text-base font-extrabold text-[#3B006B]">Recent Stock Ledger</h3>
                     <div className="space-y-2 max-h-96 overflow-y-auto text-xs">
                       {movements.map((m) => (
                         <div key={m.id} className="p-3 rounded-lg bg-[#F8FAFC] border border-[#E2E8F0] flex justify-between">
@@ -2505,7 +2503,7 @@ function AdminWorkspace({ currentUser }: { currentUser: AuthUser }) {
                   <button
                     type="button"
                     onClick={() => window.print()}
-                    className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-[#132238] text-white text-xs font-bold cursor-pointer"
+                    className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-[#3B006B] text-white text-xs font-bold cursor-pointer"
                   >
                     <Printer className="w-4 h-4" /> Print / Save PDF Report
                   </button>
@@ -2522,7 +2520,7 @@ function AdminWorkspace({ currentUser }: { currentUser: AuthUser }) {
                         ]
                       )
                     }
-                    className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-[#109B6B] text-white text-xs font-bold cursor-pointer"
+                    className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-[#0C831F] text-white text-xs font-bold cursor-pointer"
                   >
                     <FileText className="w-4 h-4" /> Export Sales CSV
                   </button>
@@ -2539,7 +2537,7 @@ function AdminWorkspace({ currentUser }: { currentUser: AuthUser }) {
                   </div>
                   <div className="bg-white border border-[#E2E8F0] rounded-xl p-4">
                     <div className="text-xs text-[#64748B]">Estimated Net Profit</div>
-                    <div className="text-2xl font-extrabold text-[#109B6B] mt-1">₹{Number(analytics?.profitSummary?.estimated_profit || 0).toFixed(0)}</div>
+                    <div className="text-2xl font-extrabold text-[#0C831F] mt-1">₹{Number(analytics?.profitSummary?.estimated_profit || 0).toFixed(0)}</div>
                   </div>
                   <div className="bg-white border border-[#E2E8F0] rounded-xl p-4">
                     <div className="text-xs text-[#64748B]">Estimated GST Collected</div>
@@ -2548,7 +2546,7 @@ function AdminWorkspace({ currentUser }: { currentUser: AuthUser }) {
                 </div>
 
                 <div className="bg-white border border-[#E2E8F0] rounded-xl p-5 space-y-3">
-                  <h3 className="text-base font-extrabold text-[#0F172A]">Daily Revenue Trend</h3>
+                  <h3 className="text-base font-extrabold text-[#3B006B]">Daily Revenue Trend</h3>
                   <div className="space-y-2 text-xs">
                     {(analytics?.revenueSeries || []).map((r: any) => (
                       <div key={r.day} className="flex justify-between p-2.5 rounded-lg bg-[#F8FAFC]">
@@ -2579,7 +2577,7 @@ function AdminWorkspace({ currentUser }: { currentUser: AuthUser }) {
                   }}
                   className="lg:col-span-7 bg-white border border-[#E2E8F0] rounded-xl p-5 space-y-3 text-xs"
                 >
-                  <h2 className="text-base font-extrabold text-[#0F172A]">Storefront, Contact & Security Settings</h2>
+                  <h2 className="text-base font-extrabold text-[#3B006B]">Storefront, Contact & Security Settings</h2>
                   <div className="grid sm:grid-cols-2 gap-3">
                     <label className="block font-semibold">
                       Primary WhatsApp (digits)
@@ -2587,11 +2585,11 @@ function AdminWorkspace({ currentUser }: { currentUser: AuthUser }) {
                     </label>
                     <label className="block font-semibold">
                       Primary Display Phone
-                      <input value={settings.whatsapp_display || "+91 77803 39449"} onChange={(e) => setSettings({ ...settings, whatsapp_display: e.target.value })} className="mt-1 w-full px-3 py-2 rounded-lg border border-[#E2E8F0]" />
+                      <input value={settings.whatsapp_display || "+91 7780339449"} onChange={(e) => setSettings({ ...settings, whatsapp_display: e.target.value })} className="mt-1 w-full px-3 py-2 rounded-lg border border-[#E2E8F0]" />
                     </label>
                     <label className="block font-semibold">
                       Secondary Phone
-                      <input value={settings.secondary_phone || "+91 77803 39559"} onChange={(e) => setSettings({ ...settings, secondary_phone: e.target.value })} className="mt-1 w-full px-3 py-2 rounded-lg border border-[#E2E8F0]" />
+                      <input value={settings.secondary_phone || "+91 7780339559"} onChange={(e) => setSettings({ ...settings, secondary_phone: e.target.value })} className="mt-1 w-full px-3 py-2 rounded-lg border border-[#E2E8F0]" />
                     </label>
                     <label className="block font-semibold">
                       Store Email
@@ -2616,18 +2614,18 @@ function AdminWorkspace({ currentUser }: { currentUser: AuthUser }) {
                   </label>
                   <label className="block font-semibold">
                     Store Address
-                    <input value={settings.store_address || ""} onChange={(e) => setSettings({ ...settings, store_address: e.target.value })} className="mt-1 w-full px-3 py-2 rounded-lg border border-[#E2E8F0]" />
+                    <input value={settings.store_address || "Vijayawada, AP"} onChange={(e) => setSettings({ ...settings, store_address: e.target.value })} className="mt-1 w-full px-3 py-2 rounded-lg border border-[#E2E8F0]" />
                   </label>
                   <label className="flex items-center gap-2 font-bold py-1 cursor-pointer">
                     <input
                       type="checkbox"
                       checked={settings.maintenance_mode === "true" || settings.maintenance_mode === "1"}
                       onChange={(e) => setSettings({ ...settings, maintenance_mode: e.target.checked ? "true" : "false" })}
-                      className="accent-[#109B6B]"
+                      className="accent-[#0C831F]"
                     />
                     <span>Enable Storefront Maintenance Notice Banner</span>
                   </label>
-                  <button type="submit" className="px-5 py-2.5 rounded-lg bg-[#109B6B] text-white font-bold cursor-pointer">
+                  <button type="submit" className="px-5 py-2.5 rounded-lg bg-[#0C831F] text-white font-bold cursor-pointer">
                     Save All Settings
                   </button>
                 </form>
@@ -2635,7 +2633,7 @@ function AdminWorkspace({ currentUser }: { currentUser: AuthUser }) {
                 <div className="lg:col-span-5 space-y-4">
                   {/* Category quick manager */}
                   <div className="bg-white border border-[#E2E8F0] rounded-xl p-5 space-y-3 text-xs">
-                    <h3 className="text-sm font-extrabold text-[#0F172A]">Departments / Categories</h3>
+                    <h3 className="text-sm font-extrabold text-[#3B006B]">Departments / Categories</h3>
                     <form
                       onSubmit={async (e) => {
                         e.preventDefault();
@@ -2655,7 +2653,7 @@ function AdminWorkspace({ currentUser }: { currentUser: AuthUser }) {
                       className="flex gap-2"
                     >
                       <input required value={catForm.name} onChange={(e) => setCatForm({ ...catForm, name: e.target.value })} placeholder="Category Name" className="flex-1 px-3 py-2 rounded-lg border border-[#E2E8F0]" />
-                      <button type="submit" className="px-3.5 py-2 rounded-lg bg-[#132238] text-white font-bold cursor-pointer">
+                      <button type="submit" className="px-3.5 py-2 rounded-lg bg-[#3B006B] text-white font-bold cursor-pointer">
                         {editingCatId ? "Save" : "Add"}
                       </button>
                     </form>
@@ -2681,7 +2679,7 @@ function AdminWorkspace({ currentUser }: { currentUser: AuthUser }) {
 
                   {/* Audit & WhatsApp Logs */}
                   <div className="bg-white border border-[#E2E8F0] rounded-xl p-5 space-y-3 text-xs">
-                    <h3 className="text-sm font-extrabold text-[#0F172A]">Security Audit & WhatsApp Logs</h3>
+                    <h3 className="text-sm font-extrabold text-[#3B006B]">Security Audit & WhatsApp Logs</h3>
                     <div className="space-y-1.5 max-h-60 overflow-y-auto">
                       {(analytics?.auditLogs || []).map((a: any) => (
                         <div key={a.id} className="p-2 rounded-lg bg-[#F8FAFC] border border-[#E2E8F0]">

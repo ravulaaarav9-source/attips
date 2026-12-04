@@ -29,11 +29,11 @@ export default function ContactPage() {
           <div className="space-y-3 text-xs sm:text-sm">
             <div className="flex items-start gap-2.5">
               <MapPin className="w-4 h-4 text-[#F8CB46] shrink-0 mt-0.5" />
-              <span>{settings.store_address}</span>
+              <span>{settings.store_address || "Vijayawada, AP"}</span>
             </div>
             <div className="flex items-center gap-2.5">
               <Phone className="w-4 h-4 text-[#F8CB46] shrink-0" />
-              <span>{settings.whatsapp_display} / {settings.secondary_phone || "+91 77803 39559"}</span>
+              <span>{settings.whatsapp_display || "+91 7780339449"} / {settings.secondary_phone || "+91 7780339559"}</span>
             </div>
             <div className="flex items-center gap-2.5">
               <Mail className="w-4 h-4 text-[#F8CB46] shrink-0" />

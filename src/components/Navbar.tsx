@@ -80,20 +80,12 @@ export function Navbar() {
       {/* Main Clean Header */}
       <div className="max-w-7xl mx-auto px-4 sm:px-6 h-18 flex items-center justify-between gap-3 sm:gap-5">
         {/* Brand */}
-        <Link href="/" className="flex items-center gap-2.5 shrink-0">
+        <Link href="/" className="flex items-center shrink-0">
           <img
             src="/assets/attips-logo.jpg"
-            alt="attips"
-            className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl object-cover border border-[#E5E8F0] shadow-xs"
+            alt="attips — Everything at your Fingertips"
+            className="h-10 sm:h-11 w-auto object-contain"
           />
-          <div>
-            <div className="text-2xl sm:text-[26px] font-black tracking-tight text-[#3B006B] lowercase leading-none">
-              {(settings.store_name || "attips").toLowerCase()}
-            </div>
-            <div className="text-[10px] font-semibold text-[#0C831F] mt-0.5">
-              {settings.tagline}
-            </div>
-          </div>
         </Link>
 
         {/* Big Prominent Search Bar */}
