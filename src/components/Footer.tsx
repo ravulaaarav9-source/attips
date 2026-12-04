@@ -1,22 +1,35 @@
 "use client";
 
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { MapPin, Phone, Mail, MessageCircle } from "lucide-react";
 import { useStore } from "@/context/StoreContext";
 
 export function Footer() {
+  const pathname = usePathname();
   const { settings, categories, waLink } = useStore();
   const brandName = (settings.store_name || "attips").toLowerCase();
+
+  if (pathname?.startsWith("/admin")) {
+    return null;
+  }
 
   return (
     <footer className="bg-[#1A1D21] text-white mt-16 pb-20 sm:pb-6">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 py-12 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8">
         <div className="space-y-4">
-          <div>
-            <div className="text-2xl font-black tracking-tight text-white lowercase">
-              {brandName}
+          <div className="flex items-center gap-3">
+            <img
+              src="/assets/attips-logo.jpg"
+              alt="attips"
+              className="w-11 h-11 rounded-xl object-cover border border-white/20"
+            />
+            <div>
+              <div className="text-2xl font-black tracking-tight text-white lowercase leading-none">
+                {brandName}
+              </div>
+              <div className="text-[11px] text-[#F8CB46] font-semibold mt-1">{settings.tagline}</div>
             </div>
-            <div className="text-[11px] text-[#F8CB46] font-semibold mt-0.5">{settings.tagline}</div>
           </div>
           <p className="text-xs sm:text-sm text-white/75 leading-relaxed">
             Groceries, fresh vegetables, chilled meats, daily essentials, and local cabs—delivered fast and simple.
@@ -68,6 +81,9 @@ export function Footer() {
             <li>
               <Link href="/contact" className="hover:text-[#F8CB46]">Contact Support</Link>
             </li>
+            <li>
+              <Link href="/privacy" className="hover:text-[#F8CB46]">Privacy & Terms</Link>
+            </li>
             <li className="pt-2 border-t border-white/10 text-[11px] text-[#F8CB46] uppercase font-bold">
               Staff Portals
             </li>
@@ -91,7 +107,7 @@ export function Footer() {
             </li>
             <li className="flex items-center gap-2">
               <Phone className="w-4 h-4 text-[#F8CB46] shrink-0" />
-              <span>{settings.whatsapp_display}</span>
+              <span>{settings.whatsapp_display} / {settings.secondary_phone || "+91 77803 39559"}</span>
             </li>
             <li className="flex items-center gap-2">
               <Mail className="w-4 h-4 text-[#F8CB46] shrink-0" />

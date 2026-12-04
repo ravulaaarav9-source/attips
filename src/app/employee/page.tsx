@@ -33,7 +33,36 @@ function EmployeeWorkspace() {
   const [orders, setOrders] = useState<AssignedOrder[]>([]);
   const [inventory, setInventory] = useState<InvItem[]>([]);
   const [stockDraft, setStockDraft] = useState<Record<string, number>>({});
+  const [checkedItems, setCheckedItems] = useState<Record<string, boolean>>({});
+  const [attendanceNote, setAttendanceNote] = useState("");
+  const [attLoading, setAttLoading] = useState(false);
   const [refreshTick, setRefreshTick] = useState(0);
+
+  const punchAttendance = async (
+    action_type: "check_in" | "check_out" | "break_start" | "break_end" | "leave_request"
+  ) => {
+    setAttLoading(true);
+    try {
+      const res = await fetch("/api/attendance", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action_type, notes: attendanceNote || undefined }),
+      });
+      const d = await res.json().catch(() => ({}));
+      if (res.ok) {
+        showToast(
+          action_type === "leave_request"
+            ? "Leave request submitted"
+            : `Shift punch: ${action_type.replace("_", " ")}`
+        );
+        setAttendanceNote("");
+      } else {
+        showToast(d.error || "Could not log attendance");
+      }
+    } finally {
+      setAttLoading(false);
+    }
+  };
 
   const canViewOrders = hasPermission("orders", "view");
   const canEditOrders = hasPermission("orders", "edit");
@@ -133,6 +162,50 @@ function EmployeeWorkspace() {
 
   return (
     <div className="space-y-6">
+      {/* Staff Attendance & Shift Punch Bar */}
+      <div className="bg-white border border-[#E5E8F0] rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <div className="text-xs font-extrabold uppercase text-[#3B006B]">Shift & Attendance</div>
+          <div className="text-xs text-[#64748B]">Clock in/out, log break, or submit a leave request</div>
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          <input
+            value={attendanceNote}
+            onChange={(e) => setAttendanceNote(e.target.value)}
+            placeholder="Shift or leave note (opt)"
+            className="px-3 py-1.5 rounded-xl border border-[#E5E8F0] text-xs"
+          />
+          <button
+            disabled={attLoading}
+            onClick={() => punchAttendance("check_in")}
+            className="px-3 py-1.5 rounded-xl bg-[#0C831F] text-white text-xs font-bold cursor-pointer"
+          >
+            Check In
+          </button>
+          <button
+            disabled={attLoading}
+            onClick={() => punchAttendance("break_start")}
+            className="px-3 py-1.5 rounded-xl bg-amber-100 text-amber-800 text-xs font-bold cursor-pointer"
+          >
+            Break
+          </button>
+          <button
+            disabled={attLoading}
+            onClick={() => punchAttendance("check_out")}
+            className="px-3 py-1.5 rounded-xl bg-[#3B006B] text-white text-xs font-bold cursor-pointer"
+          >
+            Check Out
+          </button>
+          <button
+            disabled={attLoading}
+            onClick={() => punchAttendance("leave_request")}
+            className="px-3 py-1.5 rounded-xl bg-[#F4F6FB] border border-[#E5E8F0] text-xs font-bold cursor-pointer"
+          >
+            Request Leave
+          </button>
+        </div>
+      </div>
+
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap gap-2">
           {availableTabs.map((t) => (
@@ -191,14 +264,31 @@ function EmployeeWorkspace() {
                 )}
 
                 <div className="space-y-1.5 border-t border-[#E5E8F0] pt-3">
-                  {ord.items.map((it, idx) => (
-                    <div key={idx} className="flex justify-between text-xs font-medium">
-                      <span>{it.product_name}</span>
-                      <span className="text-[#3B006B] font-bold">
-                        {it.quantity} × {it.unit}
-                      </span>
-                    </div>
-                  ))}
+                  {ord.items.map((it, idx) => {
+                    const key = `${ord.id}-${idx}`;
+                    const picked = Boolean(checkedItems[key]);
+                    return (
+                      <label
+                        key={key}
+                        className={`flex items-center justify-between text-xs font-medium cursor-pointer ${
+                          picked ? "line-through text-[#94A3B8]" : ""
+                        }`}
+                      >
+                        <span className="inline-flex items-center gap-2">
+                          <input
+                            type="checkbox"
+                            checked={picked}
+                            onChange={() => setCheckedItems((p) => ({ ...p, [key]: !picked }))}
+                            className="accent-[#0C831F]"
+                          />
+                          <span>{it.product_name}</span>
+                        </span>
+                        <span className="text-[#3B006B] font-bold">
+                          {it.quantity} × {it.unit}
+                        </span>
+                      </label>
+                    );
+                  })}
                 </div>
 
                 {canEditOrders && (
@@ -269,12 +359,35 @@ function EmployeeWorkspace() {
                       />
                     </td>
                     {canEditInv && (
-                      <td className="p-4">
+                      <td className="p-4 flex flex-wrap gap-1.5">
                         <button
                           onClick={() => saveStock(item.product_id)}
                           className="px-3.5 py-1.5 rounded-full bg-[#3B006B] text-[#FFFFFF] font-semibold cursor-pointer"
                         >
-                          Update Stock
+                          Save
+                        </button>
+                        <button
+                          type="button"
+                          onClick={async () => {
+                            const res = await fetch("/api/inventory", {
+                              method: "POST",
+                              headers: { "Content-Type": "application/json" },
+                              body: JSON.stringify({
+                                product_id: item.product_id,
+                                movement_type: "damaged",
+                                quantity: 1,
+                                notes: "Damaged item reported by warehouse staff",
+                              }),
+                            });
+                            if (res.ok) {
+                              showToast(`Logged 1 damaged unit for ${item.name}`);
+                              loadData();
+                              refreshStorefront(true);
+                            }
+                          }}
+                          className="px-3 py-1.5 rounded-full bg-red-50 text-red-700 font-semibold cursor-pointer"
+                        >
+                          -1 Damaged
                         </button>
                       </td>
                     )}

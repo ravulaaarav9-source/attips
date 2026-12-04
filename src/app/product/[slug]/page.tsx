@@ -6,6 +6,7 @@ import Link from "next/link";
 import {
   ArrowLeft,
   CheckCircle2,
+  Heart,
   MessageCircle,
   Minus,
   Plus,
@@ -16,7 +17,7 @@ import { ProductCard } from "@/components/ProductCard";
 
 export default function ProductDetailPage() {
   const params = useParams<{ slug: string }>();
-  const { addToCart, waLink } = useStore();
+  const { addToCart, waLink, wishlist, toggleWishlist, recordViewedProduct } = useStore();
   const [product, setProduct] = useState<ProductItem | null>(null);
   const [related, setRelated] = useState<ProductItem[]>([]);
   const [qty, setQty] = useState(1);
@@ -31,10 +32,11 @@ export default function ProductDetailPage() {
         if (d?.product) {
           setProduct(d.product);
           setRelated(d.related || []);
+          recordViewedProduct(d.product);
         }
       })
       .finally(() => setLoading(false));
-  }, [params?.slug]);
+  }, [params?.slug, recordViewedProduct]);
 
   if (loading) {
     return <div className="max-w-6xl mx-auto px-6 py-16">Loading item...</div>;
@@ -101,7 +103,25 @@ export default function ProductDetailPage() {
                   </span>
                 )}
               </div>
-              <div className="text-[11px] text-[#64748B]">Inclusive of all taxes</div>
+              <div className="text-[11px] text-[#64748B]">
+                {product.gst_rate && Number(product.gst_rate) > 0
+                  ? `Inclusive of ${product.gst_rate}% GST`
+                  : "Inclusive of all taxes"}
+                {product.sku ? ` • SKU: ${product.sku}` : ""}
+                {product.brand ? ` • Brand: ${product.brand}` : ""}
+              </div>
+              {(product.batch_no || product.expiry_date || product.specifications) && (
+                <div className="mt-2 p-2.5 rounded-xl bg-[#F4F6FB] border border-[#E5E8F0] text-[11px] text-[#475569] space-y-0.5">
+                  {product.specifications && <div>{product.specifications}</div>}
+                  {(product.batch_no || product.expiry_date) && (
+                    <div>
+                      {product.batch_no ? `Batch: ${product.batch_no}` : ""}
+                      {product.batch_no && product.expiry_date ? " • " : ""}
+                      {product.expiry_date ? `Best Before: ${product.expiry_date}` : ""}
+                    </div>
+                  )}
+                </div>
+              )}
             </div>
 
             <span
@@ -140,9 +160,22 @@ export default function ProductDetailPage() {
               <span>Add to Cart • ₹{(product.price * qty).toFixed(0)}</span>
             </button>
 
+            <button
+              type="button"
+              onClick={() => toggleWishlist(product.id, product.name)}
+              className={`py-3.5 px-4 rounded-xl border font-extrabold text-sm inline-flex items-center gap-1.5 cursor-pointer ${
+                wishlist.includes(product.id)
+                  ? "bg-pink-50 border-[#FF3269] text-[#FF3269]"
+                  : "bg-white border-[#E5E8F0] text-[#475569]"
+              }`}
+            >
+              <Heart className={`w-4 h-4 ${wishlist.includes(product.id) ? "fill-[#FF3269]" : ""}`} />
+              <span>Save</span>
+            </button>
+
             <a
               href={waLink(
-                `Hello ATTIPS! I want to check/order ${qty}x ${product.name} (${product.unit}) at ₹${product.price}.`
+                `Hello attips! I want to check/order ${qty}x ${product.name} (${product.unit}) at ₹${product.price}.`
               )}
               target="_blank"
               rel="noopener noreferrer"

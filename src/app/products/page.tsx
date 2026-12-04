@@ -17,6 +17,9 @@ function ProductsContent() {
   const [selectedCat, setSelectedCat] = useState(initialCat);
   const [search, setSearch] = useState(initialSearch);
   const [sort, setSort] = useState("featured");
+  const [brandFilter, setBrandFilter] = useState("all");
+  const [maxPrice, setMaxPrice] = useState("");
+  const [inStockOnly, setInStockOnly] = useState(false);
   const [fetchedProducts, setFetchedProducts] = useState<ProductItem[] | null>(null);
   const [loading, setLoading] = useState(false);
 
@@ -75,16 +78,43 @@ function ProductsContent() {
         </div>
 
         <div className="flex flex-wrap items-center gap-2.5">
-          <div className="relative flex-1 sm:w-64">
+          <div className="relative flex-1 sm:w-56">
             <input
               type="text"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              placeholder="Filter items..."
+              placeholder="Filter by name or SKU..."
               className="w-full pl-9 pr-3 py-2 rounded-xl bg-white border border-[#E5E8F0] text-sm focus:outline-none focus:border-[#3B006B]"
             />
             <Search className="w-4 h-4 text-[#64748B] absolute left-3 top-1/2 -translate-y-1/2" />
           </div>
+
+          <input
+            type="text"
+            value={brandFilter === "all" ? "" : brandFilter}
+            onChange={(e) => setBrandFilter(e.target.value.trim() || "all")}
+            placeholder="Brand filter..."
+            className="w-28 sm:w-32 px-3 py-2 rounded-xl bg-white border border-[#E5E8F0] text-xs font-semibold focus:outline-none focus:border-[#3B006B]"
+          />
+
+          <input
+            type="number"
+            min={0}
+            value={maxPrice}
+            onChange={(e) => setMaxPrice(e.target.value)}
+            placeholder="Max ₹"
+            className="w-24 px-3 py-2 rounded-xl bg-white border border-[#E5E8F0] text-xs font-semibold focus:outline-none focus:border-[#3B006B]"
+          />
+
+          <label className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white border border-[#E5E8F0] text-xs font-bold text-[#1A1D21] cursor-pointer">
+            <input
+              type="checkbox"
+              checked={inStockOnly}
+              onChange={(e) => setInStockOnly(e.target.checked)}
+              className="accent-[#0C831F]"
+            />
+            <span>In Stock</span>
+          </label>
 
           <div className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white border border-[#E5E8F0]">
             <SlidersHorizontal className="w-4 h-4 text-[#3B006B]" />
@@ -142,9 +172,16 @@ function ProductsContent() {
         </div>
       ) : (
         <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-5">
-          {products.map((product) => (
-            <ProductCard key={product.id} product={product} />
-          ))}
+          {products
+            .filter((p) => {
+              if (brandFilter !== "all" && !(p.brand || "").toLowerCase().includes(brandFilter.toLowerCase())) return false;
+              if (maxPrice && Number(p.price) > Number(maxPrice)) return false;
+              if (inStockOnly && Number(p.quantity_available) <= 0) return false;
+              return true;
+            })
+            .map((product) => (
+              <ProductCard key={product.id} product={product} />
+            ))}
         </div>
       )}
     </div>

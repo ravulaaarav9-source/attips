@@ -19,6 +19,8 @@ export default function HomePage() {
     featuredProducts,
     banners,
     testimonials,
+    recentlyViewed,
+    lang,
     waLink,
   } = useStore();
 
@@ -35,6 +37,23 @@ export default function HomePage() {
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 py-6 space-y-10">
+      {settings.maintenance_mode && (
+        <div className="rounded-2xl bg-amber-50 border border-amber-300 px-4 py-3 text-xs sm:text-sm font-bold text-amber-900 flex flex-wrap items-center justify-between gap-2">
+          <span>
+            {lang === "te"
+              ? "స్టోర్ ప్రస్తుతం నిర్వహణలో ఉంది — అత్యవసర ఆర్డర్ల కోసం WhatsApp లో సంప్రదించండి."
+              : "Store maintenance notice active — WhatsApp desk remains open for urgent local orders."}
+          </span>
+          <a
+            href={waLink("Hello attips! Urgent order inquiry.")}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="underline font-extrabold text-[#0C831F]"
+          >
+            {settings.whatsapp_display}
+          </a>
+        </div>
+      )}
       {/* 1. COMPACT BLINKIT/ZEPTO HERO BANNER */}
       <section className="rounded-3xl bg-gradient-to-r from-[#3B006B] via-[#530F8C] to-[#FF3269] text-white p-6 sm:p-10 shadow-lg grid lg:grid-cols-12 gap-6 items-center overflow-hidden">
         <div className="lg:col-span-7 space-y-4">
@@ -93,9 +112,11 @@ export default function HomePage() {
       {/* 2. ONE-TAP CATEGORY QUICK TILES */}
       <section className="space-y-4">
         <div className="flex items-center justify-between">
-          <h2 className="text-xl sm:text-2xl font-black text-[#1A1D21]">Shop by Category</h2>
+          <h2 className="text-xl sm:text-2xl font-black text-[#1A1D21]">
+            {lang === "te" ? "వర్గాల వారీగా కొనండి" : "Shop by Category"}
+          </h2>
           <Link href="/categories" className="text-xs sm:text-sm font-extrabold text-[#0C831F] hover:underline">
-            See all →
+            {lang === "te" ? "అన్నీ చూడండి →" : "See all →"}
           </Link>
         </div>
 
@@ -190,11 +211,33 @@ export default function HomePage() {
             href="/products"
             className="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-white border border-[#E5E8F0] text-sm font-extrabold text-[#3B006B] hover:border-[#3B006B] shadow-xs"
           >
-            <span>Browse All {catalogProducts.length || 24} Products</span>
+            <span>
+              {lang === "te"
+                ? `మొత్తం ${catalogProducts.length || 24} ఉత్పత్తులు చూడండి`
+                : `Browse All ${catalogProducts.length || 24} Products`}
+            </span>
             <ArrowRight className="w-4 h-4" />
           </Link>
         </div>
       </section>
+
+      {recentlyViewed.length > 0 && (
+        <section className="space-y-4">
+          <div className="flex items-center justify-between">
+            <h2 className="text-xl sm:text-2xl font-black text-[#1A1D21]">
+              {lang === "te" ? "ఇటీవల చూసినవి" : "Recently Viewed"}
+            </h2>
+            <Link href="/orders#wishlist" className="text-xs sm:text-sm font-extrabold text-[#3B006B] hover:underline">
+              Saved Wishlist →
+            </Link>
+          </div>
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-5">
+            {recentlyViewed.slice(0, 4).map((prod) => (
+              <ProductCard key={`recent-${prod.id}`} product={prod} />
+            ))}
+          </div>
+        </section>
+      )}
 
       {/* 4. HAPPY CUSTOMERS */}
       <section className="space-y-4">

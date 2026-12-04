@@ -95,6 +95,18 @@ function ensurePermissionMatrix(db: DatabaseSync) {
     ["delivery", "customers", 0, 0, 0, 0, "Access customer directory"],
     ["delivery", "offers_banners", 0, 0, 0, 0, "Access offers & banners"],
     ["delivery", "settings", 0, 0, 0, 0, "Access store settings"],
+    ["admin", "suppliers", 1, 1, 1, 1, "Manage suppliers, purchase orders & stock entries"],
+    ["admin", "complaints", 1, 1, 1, 1, "Resolve customer requests & complaints"],
+    ["admin", "tasks", 1, 1, 1, 1, "Assign & monitor employee tasks & attendance"],
+    ["manager", "suppliers", 1, 1, 1, 0, "Create purchase requests & record stock receipts"],
+    ["manager", "complaints", 1, 1, 1, 0, "Handle customer requests & escalate to admin"],
+    ["manager", "tasks", 1, 1, 1, 0, "Assign packer tasks & view employee attendance"],
+    ["employee", "tasks", 1, 0, 1, 0, "Start/complete assigned tasks & mark attendance"],
+    ["employee", "complaints", 1, 0, 1, 0, "Handle assigned customer support requests"],
+    ["employee", "suppliers", 0, 0, 0, 0, "Access supplier records"],
+    ["delivery", "tasks", 0, 0, 0, 0, "Access employee tasks"],
+    ["delivery", "complaints", 0, 0, 0, 0, "Access customer support requests"],
+    ["delivery", "suppliers", 0, 0, 0, 0, "Access supplier records"],
   ];
 
   for (const row of fullMatrix) {
@@ -325,7 +337,122 @@ function initSchema(db: DatabaseSync) {
       status TEXT NOT NULL,
       created_at TEXT NOT NULL DEFAULT (datetime('now'))
     );
+
+    CREATE TABLE IF NOT EXISTS suppliers (
+      id TEXT PRIMARY KEY,
+      name TEXT NOT NULL,
+      contact_person TEXT,
+      phone TEXT NOT NULL,
+      email TEXT,
+      gstin TEXT,
+      address TEXT,
+      notes TEXT,
+      is_active INTEGER NOT NULL DEFAULT 1,
+      created_at TEXT NOT NULL DEFAULT (datetime('now'))
+    );
+
+    CREATE TABLE IF NOT EXISTS stock_movements (
+      id TEXT PRIMARY KEY,
+      product_id TEXT NOT NULL,
+      product_name TEXT NOT NULL,
+      supplier_id TEXT,
+      movement_type TEXT NOT NULL,
+      quantity_change INTEGER NOT NULL,
+      unit_cost REAL NOT NULL DEFAULT 0,
+      batch_no TEXT,
+      expiry_date TEXT,
+      notes TEXT,
+      created_by TEXT,
+      created_at TEXT NOT NULL DEFAULT (datetime('now'))
+    );
+
+    CREATE TABLE IF NOT EXISTS complaints (
+      id TEXT PRIMARY KEY,
+      ticket_number TEXT UNIQUE NOT NULL,
+      customer_name TEXT NOT NULL,
+      customer_phone TEXT NOT NULL,
+      order_number TEXT,
+      category TEXT NOT NULL DEFAULT 'order',
+      message TEXT NOT NULL,
+      status TEXT NOT NULL DEFAULT 'open',
+      resolution_notes TEXT,
+      assigned_to TEXT,
+      created_at TEXT NOT NULL DEFAULT (datetime('now')),
+      updated_at TEXT NOT NULL DEFAULT (datetime('now'))
+    );
+
+    CREATE TABLE IF NOT EXISTS employee_tasks (
+      id TEXT PRIMARY KEY,
+      title TEXT NOT NULL,
+      description TEXT,
+      priority TEXT NOT NULL DEFAULT 'medium',
+      due_time TEXT,
+      status TEXT NOT NULL DEFAULT 'pending',
+      assigned_to TEXT,
+      created_by TEXT,
+      remarks TEXT,
+      created_at TEXT NOT NULL DEFAULT (datetime('now')),
+      updated_at TEXT NOT NULL DEFAULT (datetime('now'))
+    );
+
+    CREATE TABLE IF NOT EXISTS attendance_logs (
+      id TEXT PRIMARY KEY,
+      user_id TEXT NOT NULL,
+      user_name TEXT NOT NULL,
+      action_type TEXT NOT NULL,
+      notes TEXT,
+      status TEXT NOT NULL DEFAULT 'logged',
+      created_at TEXT NOT NULL DEFAULT (datetime('now'))
+    );
+
+    CREATE TABLE IF NOT EXISTS price_history (
+      id TEXT PRIMARY KEY,
+      product_id TEXT NOT NULL,
+      product_name TEXT NOT NULL,
+      old_price REAL NOT NULL,
+      new_price REAL NOT NULL,
+      change_reason TEXT,
+      changed_by TEXT,
+      created_at TEXT NOT NULL DEFAULT (datetime('now'))
+    );
+
+    CREATE TABLE IF NOT EXISTS audit_logs (
+      id TEXT PRIMARY KEY,
+      user_id TEXT,
+      user_name TEXT NOT NULL,
+      user_role TEXT NOT NULL,
+      action TEXT NOT NULL,
+      entity TEXT NOT NULL,
+      details TEXT,
+      created_at TEXT NOT NULL DEFAULT (datetime('now'))
+    );
   `);
+
+  const addCol = (table: string, colDef: string) => {
+    try {
+      db.exec(`ALTER TABLE ${table} ADD COLUMN ${colDef};`);
+    } catch {
+      // Column already exists
+    }
+  };
+  addCol("products", "sku TEXT");
+  addCol("products", "brand TEXT");
+  addCol("products", "subcategory TEXT");
+  addCol("products", "hsn_code TEXT");
+  addCol("products", "gst_rate REAL NOT NULL DEFAULT 0");
+  addCol("products", "purchase_price REAL NOT NULL DEFAULT 0");
+  addCol("products", "batch_no TEXT");
+  addCol("products", "expiry_date TEXT");
+  addCol("products", "specifications TEXT");
+  addCol("customers", "is_blocked INTEGER NOT NULL DEFAULT 0");
+  addCol("orders", "delivery_slot TEXT");
+  addCol("orders", "gst_amount REAL NOT NULL DEFAULT 0");
+  addCol("orders", "cancel_reason TEXT");
+  addCol("orders", "order_source TEXT NOT NULL DEFAULT 'website'");
+  addCol("offers", "starts_at TEXT");
+  addCol("offers", "usage_limit INTEGER NOT NULL DEFAULT 0");
+  addCol("offers", "used_count INTEGER NOT NULL DEFAULT 0");
+  addCol("offers", "category_slug TEXT");
 }
 
 function seedIfEmpty(db: DatabaseSync) {
@@ -836,8 +963,14 @@ function seedIfEmpty(db: DatabaseSync) {
   const settings: Array<[string, string]> = [
     ["store_name", "attips"],
     ["tagline", "Everything at Your Fingertips."],
-    ["whatsapp_number", "918977355455"],
-    ["whatsapp_display", "+91 89773 55455"],
+    ["whatsapp_number", "917780339449"],
+    ["whatsapp_display", "+91 77803 39449"],
+    ["secondary_phone", "+91 77803 39559"],
+    ["min_order_amount", "0"],
+    ["serviceable_areas", "Jubilee Hills, Banjara Hills, Madhapur, Film Nagar, Gachibowli, Kondapur"],
+    ["maintenance_mode", "false"],
+    ["terms_text", "All orders placed on attips are confirmed via WhatsApp with real-time stock verification prior to dispatch."],
+    ["privacy_text", "attips collects your name, phone number, and delivery address solely to fulfill grocery orders, support requests, and local cab bookings. Contact attipsproducts@gmail.com for account or data deletion."],
     ["delivery_charge", "40"],
     ["free_delivery_threshold", "499"],
     ["upi_id", "attips@icici"],

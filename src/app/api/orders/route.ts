@@ -84,9 +84,11 @@ export async function POST(req: NextRequest) {
     const customerPhone = String(body.customer_phone || "").trim();
     const deliveryAddress = String(body.delivery_address || "").trim();
     const deliveryInstructions = String(body.delivery_instructions || "").trim();
-    const paymentMethod = String(body.payment_method || "cod") as "upi" | "razorpay" | "cod";
+    const deliverySlot = String(body.delivery_slot || "").trim() || null;
+    const orderSource = String(body.order_source || "website").trim();
+    const paymentMethod = "cod";
     const promoCode = String(body.promo_code || "").trim().toUpperCase();
-    const upiVpa = String(body.upi_vpa || "").trim();
+    const upiVpa = "";
     const deliveryLat = body.delivery_lat ? Number(body.delivery_lat) : 17.4326;
     const deliveryLng = body.delivery_lng ? Number(body.delivery_lng) : 78.4071;
     const itemsInput = Array.isArray(body.items) ? body.items : [];
@@ -94,15 +96,13 @@ export async function POST(req: NextRequest) {
     if (!customerName || !customerPhone || !deliveryAddress) {
       return jsonError("Customer name, phone number, and delivery address are required", 400);
     }
-    if (!["upi", "razorpay", "cod"].includes(paymentMethod)) {
-      return jsonError("Unsupported payment method", 400);
-    }
     if (itemsInput.length === 0) {
       return jsonError("Your cart is empty", 400);
     }
 
     const session = await getSessionUser();
     const settings = await getStoreSettingsMap();
+    const minOrderAmt = Number(settings.min_order_amount ?? 0);
 
     const deliveryCharge = Number(settings.delivery_charge ?? 40);
     const nowIso = new Date().toISOString();
@@ -204,11 +204,17 @@ export async function POST(req: NextRequest) {
         }
 
         const totalAmount = Number(Math.max(0, subtotal - discountAmount + deliveryCharge).toFixed(2));
+        if (minOrderAmt > 0 && subtotal < minOrderAmt) {
+          throw new Error(`Minimum order amount is ₹${minOrderAmt}`);
+        }
 
-        const customerRecord = await tx.get<{ id: string }>(
-          "SELECT id FROM customers WHERE phone = ? LIMIT 1",
+        const customerRecord = await tx.get<{ id: string; is_blocked: boolean | number }>(
+          "SELECT id, is_blocked FROM customers WHERE phone = ? LIMIT 1",
           [customerPhone]
         );
+        if (customerRecord && asBool(customerRecord.is_blocked)) {
+          throw new Error("This customer account is blocked. Please contact support.");
+        }
 
         const customerId = customerRecord?.id || uid();
         if (!customerRecord) {
@@ -231,10 +237,10 @@ export async function POST(req: NextRequest) {
         await tx.run(
           `INSERT INTO orders (
             id, order_number, customer_id, user_id, customer_name, customer_phone,
-            delivery_address, delivery_lat, delivery_lng, delivery_instructions,
+            delivery_address, delivery_lat, delivery_lng, delivery_instructions, delivery_slot, order_source,
             subtotal, delivery_charge, discount_amount, total_amount, promo_code,
             payment_method, payment_status, order_status, whatsapp_notified
-          ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending', TRUE)`,
+          ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending', TRUE)`,
           [
             orderId,
             orderNumber,
@@ -246,6 +252,8 @@ export async function POST(req: NextRequest) {
             deliveryLat,
             deliveryLng,
             deliveryInstructions || null,
+            deliverySlot,
+            orderSource,
             subtotal,
             deliveryCharge,
             discountAmount,
@@ -264,8 +272,7 @@ export async function POST(req: NextRequest) {
           );
         }
 
-        const rzpOrderId =
-          paymentMethod === "razorpay" ? `order_attips_${orderId.slice(0, 12)}` : null;
+        const rzpOrderId = null;
 
         await tx.run(
           `INSERT INTO payments (id, order_id, gateway, razorpay_order_id, upi_vpa, amount, status)
@@ -351,10 +358,7 @@ export async function POST(req: NextRequest) {
               demo_signature_hint: process.env.RAZORPAY_KEY_SECRET ? undefined : demoSignature,
             }
           : null,
-        upi_deep_link:
-          paymentMethod === "upi"
-            ? `upi://pay?pa=${encodeURIComponent(settings.upi_id || "attips@icici")}&pn=ATTIPS&tn=${encodeURIComponent(orderNumber)}&am=${totalAmount}&cu=INR`
-            : null,
+        upi_deep_link: null,
         whatsapp_url: buildWhatsAppLink(waDigits, waMessage),
       },
       { status: 201 }

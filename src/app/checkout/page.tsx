@@ -22,6 +22,7 @@ export default function CheckoutPage() {
   const [phone, setPhone] = useState(user?.role === "customer" ? user.phone || "" : "");
   const [address, setAddress] = useState("");
   const [instructions, setInstructions] = useState("");
+  const [deliverySlot, setDeliverySlot] = useState("express");
   const [lat, setLat] = useState(17.4326);
   const [lng, setLng] = useState(78.4071);
   const [promoCode, setPromoCode] = useState("");
@@ -66,6 +67,10 @@ export default function CheckoutPage() {
   const handlePlaceOrder = async (e: React.FormEvent) => {
     e.preventDefault();
     if (cart.length === 0) return;
+    if (Number(settings.min_order_amount || 0) > 0 && cartSubtotal < Number(settings.min_order_amount)) {
+      showToast(`Minimum order amount is ₹${settings.min_order_amount}`);
+      return;
+    }
     setPlacing(true);
     try {
       const res = await fetch("/api/orders", {
@@ -76,6 +81,7 @@ export default function CheckoutPage() {
           customer_phone: phone,
           delivery_address: address,
           delivery_instructions: instructions,
+          delivery_slot: deliverySlot,
           delivery_lat: lat,
           delivery_lng: lng,
           payment_method: "cod",
@@ -216,6 +222,20 @@ export default function CheckoutPage() {
                 placeholder="e.g. Call on arrival, leave at gate"
                 className="w-full px-3.5 py-2.5 rounded-xl bg-[#F4F6FB] border border-[#E5E8F0] text-sm"
               />
+            </div>
+
+            <div>
+              <label className="block text-xs font-bold mb-1">Preferred Delivery Slot</label>
+              <select
+                value={deliverySlot}
+                onChange={(e) => setDeliverySlot(e.target.value)}
+                className="w-full px-3.5 py-2.5 rounded-xl bg-[#F4F6FB] border border-[#E5E8F0] text-sm font-semibold"
+              >
+                <option value="express">Express Delivery (Next Available)</option>
+                <option value="morning">Morning (7:00 AM – 10:00 AM)</option>
+                <option value="afternoon">Afternoon (12:00 PM – 3:00 PM)</option>
+                <option value="evening">Evening (5:00 PM – 8:00 PM)</option>
+              </select>
             </div>
           </div>
 

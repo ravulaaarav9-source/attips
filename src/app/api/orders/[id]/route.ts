@@ -18,15 +18,12 @@ export async function PATCH(
 ) {
   const auth = await requireUser();
   if (auth.error) return auth.error;
-  const canEditOrders = await checkRolePermission(auth.user.role, "orders", "edit");
-  const canEditDeliveries = await checkRolePermission(auth.user.role, "deliveries", "edit");
-  if (!canEditOrders && !canEditDeliveries) {
-    return jsonError("Permission denied: no edit access on orders or deliveries", 403);
-  }
 
   const { id } = await context.params;
   const order = await dbGet<{
     id: string;
+    user_id: string | null;
+    customer_phone: string;
     order_status: string;
     assigned_employee_id: string | null;
     assigned_delivery_id: string | null;
@@ -39,6 +36,27 @@ export async function PATCH(
   const body = await req.json();
   const { user } = auth;
   const nowIso = new Date().toISOString();
+
+  if (user.role === "customer") {
+    const ownsOrder = order.user_id === user.id || (user.phone && order.customer_phone === user.phone);
+    if (!ownsOrder) return jsonError("Not authorized for this order", 403);
+    if (body.order_status !== "cancelled" || !["pending", "approved"].includes(order.order_status)) {
+      return jsonError("Customers can only cancel pending or newly confirmed orders", 400);
+    }
+    await dbRun("UPDATE orders SET order_status = 'cancelled', cancel_reason = ?, updated_at = ? WHERE id = ?", [
+      String(body.cancel_reason || "Cancelled by customer").trim(),
+      nowIso,
+      id,
+    ]);
+    const updated = await dbGet("SELECT * FROM orders WHERE id = ?", [id]);
+    return NextResponse.json({ order: updated });
+  }
+
+  const canEditOrders = await checkRolePermission(user.role, "orders", "edit");
+  const canEditDeliveries = await checkRolePermission(user.role, "deliveries", "edit");
+  if (!canEditOrders && !canEditDeliveries) {
+    return jsonError("Permission denied: no edit access on orders or deliveries", 403);
+  }
 
   if (user.role === "employee") {
     if (!canEditOrders) {

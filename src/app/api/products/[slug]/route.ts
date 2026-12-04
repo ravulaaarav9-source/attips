@@ -73,6 +73,15 @@ export async function PATCH(
     image_url: string;
     is_featured: number | boolean;
     is_active: number | boolean;
+    sku: string | null;
+    brand: string | null;
+    subcategory: string | null;
+    hsn_code: string | null;
+    gst_rate: number | string | null;
+    purchase_price: number | string | null;
+    batch_no: string | null;
+    expiry_date: string | null;
+    specifications: string | null;
   }>(`SELECT * FROM products WHERE ${lookupCol} = ?`, [slug]);
 
   if (!existing) return jsonError("Product not found", 404);
@@ -81,26 +90,47 @@ export async function PATCH(
   const productId = String(existing.id);
   const nowIso = new Date().toISOString();
 
-  if (canEditProd && (auth.user.role === "admin" || body.name !== undefined || body.price !== undefined)) {
+  if (canEditProd && (auth.user.role === "admin" || body.name !== undefined || body.price !== undefined || body.sku !== undefined)) {
+    const oldPrice = asNum(existing.price);
+    const nextPrice = body.price !== undefined ? Number(body.price) : oldPrice;
     await dbRun(
       `UPDATE products
        SET category_id = ?, name = ?, description = ?, price = ?, mrp = ?,
-           unit = ?, image_url = ?, is_featured = ?, is_active = ?, updated_at = ?
+           unit = ?, image_url = ?, is_featured = ?, is_active = ?,
+           sku = ?, brand = ?, subcategory = ?, hsn_code = ?, gst_rate = ?,
+           purchase_price = ?, batch_no = ?, expiry_date = ?, specifications = ?,
+           updated_at = ?
        WHERE id = ?`,
       [
         body.category_id ?? existing.category_id,
         body.name !== undefined ? String(body.name).trim() : existing.name,
         body.description !== undefined ? String(body.description).trim() : existing.description,
-        body.price !== undefined ? Number(body.price) : asNum(existing.price),
+        nextPrice,
         body.mrp !== undefined ? (body.mrp ? Number(body.mrp) : null) : existing.mrp !== null ? asNum(existing.mrp) : null,
         body.unit !== undefined ? String(body.unit).trim() : existing.unit,
         body.image_url !== undefined ? String(body.image_url).trim() : existing.image_url,
         body.is_featured !== undefined ? Boolean(body.is_featured) : asBool(existing.is_featured),
         body.is_active !== undefined ? Boolean(body.is_active) : asBool(existing.is_active),
+        body.sku !== undefined ? String(body.sku).trim() || null : existing.sku,
+        body.brand !== undefined ? String(body.brand).trim() || null : existing.brand,
+        body.subcategory !== undefined ? String(body.subcategory).trim() || null : existing.subcategory,
+        body.hsn_code !== undefined ? String(body.hsn_code).trim() || null : existing.hsn_code,
+        body.gst_rate !== undefined ? Number(body.gst_rate || 0) : asNum(existing.gst_rate, 0),
+        body.purchase_price !== undefined ? Number(body.purchase_price || 0) : asNum(existing.purchase_price, 0),
+        body.batch_no !== undefined ? String(body.batch_no).trim() || null : existing.batch_no,
+        body.expiry_date !== undefined ? String(body.expiry_date).trim() || null : existing.expiry_date,
+        body.specifications !== undefined ? String(body.specifications).trim() || null : existing.specifications,
         nowIso,
         productId,
       ]
     );
+    if (nextPrice !== oldPrice) {
+      await dbRun(
+        `INSERT INTO price_history (id, product_id, product_name, old_price, new_price, change_reason, changed_by)
+         VALUES (?, ?, ?, ?, ?, ?, ?)`,
+        [uid(), productId, existing.name, oldPrice, nextPrice, String(body.price_reason || "Individual product edit"), auth.user.id]
+      );
+    }
   } else if (body.is_active !== undefined) {
     await dbRun("UPDATE products SET is_active = ?, updated_at = ? WHERE id = ?", [
       Boolean(body.is_active),

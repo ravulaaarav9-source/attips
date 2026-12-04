@@ -27,6 +27,15 @@ export interface ProductItem {
   is_featured: number;
   is_active?: number;
   quantity_available: number;
+  sku?: string | null;
+  brand?: string | null;
+  subcategory?: string | null;
+  hsn_code?: string | null;
+  gst_rate?: number | null;
+  purchase_price?: number | null;
+  batch_no?: string | null;
+  expiry_date?: string | null;
+  specifications?: string | null;
 }
 
 export interface OfferItem {
@@ -63,8 +72,14 @@ export interface StoreSettings {
   tagline: string;
   whatsapp_number: string;
   whatsapp_display: string;
+  secondary_phone?: string;
   delivery_charge: number;
   free_delivery_threshold: number;
+  min_order_amount?: number;
+  serviceable_areas?: string;
+  maintenance_mode?: boolean;
+  terms_text?: string;
+  privacy_text?: string;
   upi_id: string;
   store_address: string;
   store_email: string;
@@ -122,6 +137,12 @@ interface StoreContextValue {
   updateCartQty: (productId: string, qty: number) => void;
   removeFromCart: (productId: string) => void;
   clearCart: () => void;
+  wishlist: string[];
+  toggleWishlist: (productId: string, productName?: string) => void;
+  recentlyViewed: ProductItem[];
+  recordViewedProduct: (product: ProductItem) => void;
+  lang: "en" | "te";
+  setLang: (lang: "en" | "te") => void;
   refreshStorefront: (forceFresh?: boolean) => Promise<void>;
   refreshUser: () => Promise<void>;
   logout: () => Promise<void>;
@@ -132,20 +153,24 @@ interface StoreContextValue {
 
 const DEFAULT_SETTINGS: StoreSettings = {
   store_name: "attips",
-  tagline: "Everything at Your Fingertips.",
-  whatsapp_number: "918977355455",
-  whatsapp_display: "+91 89773 55455",
+  tagline: "Everything at your Fingertips",
+  whatsapp_number: "917780339449",
+  whatsapp_display: "+91 77803 39449",
+  secondary_phone: "+91 77803 39559",
   delivery_charge: 40,
   free_delivery_threshold: 499,
+  min_order_amount: 0,
+  serviceable_areas: "Jubilee Hills, Banjara Hills, Madhapur, Kondapur, Gachibowli, Manikonda",
+  maintenance_mode: false,
   upi_id: "attips@icici",
   store_address: "142 Heritage Promenade, Road No. 36, Jubilee Hills, Hyderabad 500033",
   store_email: "attipsproducts@gmail.com",
   store_hours: "",
   hero_title: "Everyday Elegance, Delivered at Dawn.",
   hero_subtitle:
-    "From farm-crisp vegetables, aged basmati, and cold-chain meats to on-demand chauffeur cabs—ATTIPS brings curated daily living to your fingertips.",
+    "From farm-crisp vegetables, aged basmati, and cold-chain meats to on-demand chauffeur cabs—attips brings curated daily living to your fingertips.",
   about_text:
-    "Founded on the promise of Everything at Your Fingertips, ATTIPS unites neighborhood trust with boutique quality.",
+    "Founded on the promise of Everything at your Fingertips, attips unites neighborhood trust with boutique quality.",
   razorpay_enabled: false,
   razorpay_key_id: null,
   google_maps_key: null,
@@ -166,6 +191,9 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   const [permissions, setPermissions] = useState<RolePermissionsMap>({});
   const [cart, setCart] = useState<CartItem[]>([]);
   const [cartOpen, setCartOpen] = useState(false);
+  const [wishlist, setWishlist] = useState<string[]>([]);
+  const [recentlyViewed, setRecentlyViewed] = useState<ProductItem[]>([]);
+  const [lang, setLangState] = useState<"en" | "te">("en");
   const [toast, setToast] = useState<string | null>(null);
 
   const showToast = useCallback((msg: string) => {
@@ -242,6 +270,12 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     try {
       const saved = localStorage.getItem("attips_cart_v1");
       if (saved) setCart(JSON.parse(saved));
+      const savedWish = localStorage.getItem("attips_wishlist_v1");
+      if (savedWish) setWishlist(JSON.parse(savedWish));
+      const savedRecent = localStorage.getItem("attips_recent_v1");
+      if (savedRecent) setRecentlyViewed(JSON.parse(savedRecent));
+      const savedLang = localStorage.getItem("attips_lang_v1");
+      if (savedLang === "te" || savedLang === "en") setLangState(savedLang);
     } catch {
       // Ignore invalid localStorage
     }
@@ -256,6 +290,54 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       // Ignore storage quota errors
     }
   }, [cart]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem("attips_wishlist_v1", JSON.stringify(wishlist));
+    } catch {
+      // Ignore storage quota errors
+    }
+  }, [wishlist]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem("attips_recent_v1", JSON.stringify(recentlyViewed));
+    } catch {
+      // Ignore storage quota errors
+    }
+  }, [recentlyViewed]);
+
+  const setLang = useCallback((nextLang: "en" | "te") => {
+    setLangState(nextLang);
+    try {
+      localStorage.setItem("attips_lang_v1", nextLang);
+    } catch {
+      // Ignore
+    }
+  }, []);
+
+  const toggleWishlist = useCallback(
+    (productId: string, productName?: string) => {
+      setWishlist((prev) => {
+        const exists = prev.includes(productId);
+        const next = exists ? prev.filter((id) => id !== productId) : [productId, ...prev];
+        showToast(
+          exists
+            ? `Removed ${productName || "item"} from wishlist`
+            : `Saved ${productName || "item"} to wishlist`
+        );
+        return next;
+      });
+    },
+    [showToast]
+  );
+
+  const recordViewedProduct = useCallback((product: ProductItem) => {
+    setRecentlyViewed((prev) => {
+      const filtered = prev.filter((p) => p.id !== product.id);
+      return [product, ...filtered].slice(0, 8);
+    });
+  }, []);
 
   const addToCart = useCallback(
     (product: ProductItem, qty = 1) => {
@@ -316,7 +398,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
 
   const waLink = useCallback(
     (message: string) => {
-      const clean = String(settings.whatsapp_number || "918977355455").replace(/\D/g, "");
+      const clean = String(settings.whatsapp_number || "917780339449").replace(/\D/g, "");
       return `https://wa.me/${clean}?text=${encodeURIComponent(message)}`;
     },
     [settings.whatsapp_number]
@@ -346,6 +428,12 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       updateCartQty,
       removeFromCart,
       clearCart,
+      wishlist,
+      toggleWishlist,
+      recentlyViewed,
+      recordViewedProduct,
+      lang,
+      setLang,
       refreshStorefront,
       refreshUser,
       logout,
@@ -372,6 +460,12 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       updateCartQty,
       removeFromCart,
       clearCart,
+      wishlist,
+      toggleWishlist,
+      recentlyViewed,
+      recordViewedProduct,
+      lang,
+      setLang,
       refreshStorefront,
       refreshUser,
       logout,

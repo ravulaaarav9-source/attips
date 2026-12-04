@@ -22,6 +22,9 @@ export function getExtraRoleTabs(
     { id: "extra:cabs", mod: "cabs", label: "Cab Dispatch" },
     { id: "extra:staff", mod: "staff", label: "Staff Directory" },
     { id: "extra:customers", mod: "customers", label: "Customers" },
+    { id: "extra:suppliers", mod: "suppliers", label: "Vendors & Suppliers" },
+    { id: "extra:complaints", mod: "complaints", label: "Customer Requests" },
+    { id: "extra:tasks", mod: "tasks", label: "Assigned Tasks" },
     { id: "extra:offers_banners", mod: "offers_banners", label: "Offers & Reviews" },
     { id: "extra:settings", mod: "settings", label: "Store Settings" },
   ];
@@ -50,6 +53,10 @@ export function RoleExtraModules({
   const [offers, setOffers] = useState<any[]>([]);
   const [settings, setSettings] = useState<Record<string, string>>({});
   const [stockDraft, setStockDraft] = useState<Record<string, number>>({});
+  const [suppliers, setSuppliers] = useState<any[]>([]);
+  const [complaints, setComplaints] = useState<any[]>([]);
+  const [tasks, setTasks] = useState<any[]>([]);
+  const [newSupplier, setNewSupplier] = useState({ name: "", contact_person: "", phone: "", gstin: "" });
 
   const [newProd, setNewProd] = useState({
     name: "",
@@ -107,6 +114,15 @@ export function RoleExtraModules({
     } else if (mod === "customers" && hasPermission("customers", "view")) {
       const r = await fetch("/api/admin/customers", { cache: "no-store" });
       if (r.ok) setCustomers((await r.json()).customers || []);
+    } else if (mod === "suppliers" && hasPermission("suppliers", "view")) {
+      const r = await fetch("/api/admin/suppliers", { cache: "no-store" });
+      if (r.ok) setSuppliers((await r.json()).suppliers || []);
+    } else if (mod === "complaints" && hasPermission("complaints", "view")) {
+      const r = await fetch("/api/complaints", { cache: "no-store" });
+      if (r.ok) setComplaints((await r.json()).complaints || []);
+    } else if (mod === "tasks" && hasPermission("tasks", "view")) {
+      const r = await fetch("/api/tasks", { cache: "no-store" });
+      if (r.ok) setTasks((await r.json()).tasks || []);
     } else if (mod === "offers_banners" && hasPermission("offers_banners", "view")) {
       const r = await fetch("/api/admin/offers", { cache: "no-store" });
       if (r.ok) setOffers((await r.json()).offers || []);
@@ -658,6 +674,140 @@ export function RoleExtraModules({
           </button>
         )}
       </form>
+    );
+  }
+
+  if (mod === "suppliers") {
+    const canCreate = hasPermission("suppliers", "create");
+    const canDelete = hasPermission("suppliers", "delete");
+    return (
+      <div className="space-y-4">
+        {canCreate && (
+          <form
+            onSubmit={async (e) => {
+              e.preventDefault();
+              const r = await fetch("/api/admin/suppliers", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify(newSupplier),
+              });
+              if (r.ok) {
+                showToast("Vendor saved");
+                setNewSupplier({ name: "", contact_person: "", phone: "", gstin: "" });
+                loadModuleData();
+              }
+            }}
+            className="bg-white border border-[#E5E8F0] rounded-2xl p-4 grid sm:grid-cols-5 gap-2 text-xs"
+          >
+            <input required value={newSupplier.name} onChange={(e) => setNewSupplier({ ...newSupplier, name: e.target.value })} placeholder="Vendor Name *" className="px-3 py-2 rounded-xl border border-[#E5E8F0]" />
+            <input value={newSupplier.contact_person} onChange={(e) => setNewSupplier({ ...newSupplier, contact_person: e.target.value })} placeholder="Contact Person" className="px-3 py-2 rounded-xl border border-[#E5E8F0]" />
+            <input value={newSupplier.phone} onChange={(e) => setNewSupplier({ ...newSupplier, phone: e.target.value })} placeholder="Phone" className="px-3 py-2 rounded-xl border border-[#E5E8F0]" />
+            <input value={newSupplier.gstin} onChange={(e) => setNewSupplier({ ...newSupplier, gstin: e.target.value })} placeholder="GSTIN" className="px-3 py-2 rounded-xl border border-[#E5E8F0]" />
+            <button type="submit" className="px-4 py-2 rounded-xl bg-[#3B006B] text-white font-bold cursor-pointer">Add Vendor</button>
+          </form>
+        )}
+        <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-3 text-xs">
+          {suppliers.map((s) => (
+            <div key={s.id} className="bg-white border border-[#E5E8F0] rounded-2xl p-4 flex justify-between items-start gap-2">
+              <div>
+                <div className="font-bold text-[#3B006B]">{s.name}</div>
+                <div className="text-[#64748B]">{s.contact_person} • {s.phone}</div>
+                {s.gstin && <div className="text-[11px] text-[#64748B]">GSTIN: {s.gstin}</div>}
+              </div>
+              {canDelete && (
+                <button
+                  onClick={async () => {
+                    await fetch(`/api/admin/suppliers?id=${s.id}`, { method: "DELETE" });
+                    loadModuleData();
+                  }}
+                  className="text-red-600 cursor-pointer"
+                >
+                  <Trash2 className="w-4 h-4" />
+                </button>
+              )}
+            </div>
+          ))}
+        </div>
+      </div>
+    );
+  }
+
+  if (mod === "complaints") {
+    const canEdit = hasPermission("complaints", "edit");
+    return (
+      <div className="space-y-3">
+        {complaints.map((c) => (
+          <div key={c.id} className="bg-white border border-[#E5E8F0] rounded-2xl p-4 flex flex-wrap justify-between gap-3 text-xs">
+            <div>
+              <div className="font-bold text-[#3B006B]">
+                {c.customer_name} ({c.customer_phone}) • {c.category}
+              </div>
+              <p className="text-[#475569] mt-0.5">{c.message}</p>
+            </div>
+            <select
+              disabled={!canEdit}
+              value={c.status}
+              onChange={async (e) => {
+                const r = await fetch("/api/complaints", {
+                  method: "PATCH",
+                  headers: { "Content-Type": "application/json" },
+                  body: JSON.stringify({ id: c.id, status: e.target.value, resolution_notes: "Updated by staff" }),
+                });
+                if (r.ok) {
+                  showToast("Request updated");
+                  loadModuleData();
+                }
+              }}
+              className="px-3 py-1.5 rounded-xl border border-[#E5E8F0] bg-white font-bold"
+            >
+              <option value="open">Open</option>
+              <option value="in_progress">In Progress</option>
+              <option value="resolved">Resolved</option>
+              <option value="closed">Closed</option>
+            </select>
+          </div>
+        ))}
+        {complaints.length === 0 && <p className="text-xs text-[#64748B]">No customer requests found.</p>}
+      </div>
+    );
+  }
+
+  if (mod === "tasks") {
+    const canEdit = hasPermission("tasks", "edit");
+    return (
+      <div className="space-y-3">
+        {tasks.map((t) => (
+          <div key={t.id} className="bg-white border border-[#E5E8F0] rounded-2xl p-4 flex flex-wrap justify-between items-center gap-3 text-xs">
+            <div>
+              <div className="font-bold text-[#1A1D21]">{t.title}</div>
+              <div className="text-[#64748B]">Assigned to: {t.assigned_to_name} • Priority: {t.priority}</div>
+            </div>
+            <select
+              disabled={!canEdit}
+              value={t.status}
+              onChange={async (e) => {
+                const r = await fetch("/api/tasks", {
+                  method: "PATCH",
+                  headers: { "Content-Type": "application/json" },
+                  body: JSON.stringify({ id: t.id, status: e.target.value }),
+                });
+                if (r.ok) {
+                  showToast("Task updated");
+                  loadModuleData();
+                }
+              }}
+              className="px-3 py-1.5 rounded-xl border border-[#E5E8F0] bg-white font-bold"
+            >
+              <option value="pending">Pending</option>
+              <option value="in_progress">In Progress</option>
+              <option value="paused">Paused</option>
+              <option value="completed">Completed</option>
+              <option value="issue">Report Issue</option>
+            </select>
+          </div>
+        ))}
+        {tasks.length === 0 && <p className="text-xs text-[#64748B]">No tasks assigned.</p>}
+      </div>
     );
   }
 

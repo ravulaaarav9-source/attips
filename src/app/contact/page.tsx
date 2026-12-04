@@ -33,7 +33,7 @@ export default function ContactPage() {
             </div>
             <div className="flex items-center gap-2.5">
               <Phone className="w-4 h-4 text-[#F8CB46] shrink-0" />
-              <span>{settings.whatsapp_display}</span>
+              <span>{settings.whatsapp_display} / {settings.secondary_phone || "+91 77803 39559"}</span>
             </div>
             <div className="flex items-center gap-2.5">
               <Mail className="w-4 h-4 text-[#F8CB46] shrink-0" />

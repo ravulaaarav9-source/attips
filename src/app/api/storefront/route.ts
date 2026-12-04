@@ -26,11 +26,18 @@ export async function GET(req: NextRequest) {
       unit: string;
       image_url: string;
       is_featured: number | boolean;
+      sku: string | null;
+      brand: string | null;
+      subcategory: string | null;
+      gst_rate: number | null;
+      expiry_date: string | null;
+      specifications: string | null;
       quantity_available: number;
     }>(
       `SELECT p.id, p.category_id, c.name as category_name, c.slug as category_slug,
               p.name, p.slug, p.description, p.price, p.mrp, p.unit, p.image_url,
-              p.is_featured, COALESCE(i.quantity_available, 0) as quantity_available
+              p.is_featured, p.sku, p.brand, p.subcategory, p.gst_rate, p.expiry_date, p.specifications,
+              COALESCE(i.quantity_available, 0) as quantity_available
        FROM products p
        JOIN categories c ON c.id = p.category_id
        LEFT JOIN inventory i ON i.product_id = p.id
@@ -60,7 +67,7 @@ export async function GET(req: NextRequest) {
     .filter((p) => p.is_featured === true || p.is_featured === 1)
     .slice(0, 12);
 
-  const waDigits = formatWhatsAppDigits(settings.whatsapp_number);
+  const waDigits = formatWhatsAppDigits(settings.whatsapp_number || "917780339449");
   const bypassCache = req.nextUrl.searchParams.has("fresh");
 
   return NextResponse.json(
@@ -70,17 +77,23 @@ export async function GET(req: NextRequest) {
         tagline: settings.tagline || "Everything at Your Fingertips.",
         whatsapp_number: waDigits,
         whatsapp_display: settings.whatsapp_display || formatWhatsAppDisplay(waDigits),
+        secondary_phone: settings.secondary_phone || "+91 77803 39559",
         delivery_charge: Number(settings.delivery_charge ?? 40),
         free_delivery_threshold: Number(settings.free_delivery_threshold ?? 499),
+        min_order_amount: Number(settings.min_order_amount ?? 0),
         upi_id: settings.upi_id || "attips@icici",
         store_address: settings.store_address || "",
         store_email: settings.store_email || "attipsproducts@gmail.com",
         store_hours: settings.store_hours || "",
+        serviceable_areas: settings.serviceable_areas || "",
+        maintenance_mode: settings.maintenance_mode === "true",
+        terms_text: settings.terms_text || "",
+        privacy_text: settings.privacy_text || "",
         hero_title: settings.hero_title || "Everyday Elegance, Delivered at Dawn.",
         hero_subtitle: settings.hero_subtitle || "",
         about_text: settings.about_text || "",
-        razorpay_enabled: Boolean(process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID),
-        razorpay_key_id: process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID || null,
+        razorpay_enabled: false,
+        razorpay_key_id: null,
         google_maps_key: process.env.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY || null,
       },
       categories,

@@ -9,11 +9,13 @@ export function PortalGate({
   allowedRoles,
   title,
   subtitle,
+  bare = false,
   children,
 }: {
   allowedRoles: AuthUser["role"][];
   title: string;
   subtitle: string;
+  bare?: boolean;
   children: (user: AuthUser) => React.ReactNode;
 }) {
   const { user, logout } = useStore();
@@ -59,6 +61,10 @@ export function PortalGate({
         </div>
       </div>
     );
+  }
+
+  if (bare) {
+    return <>{children(user)}</>;
   }
 
   return (

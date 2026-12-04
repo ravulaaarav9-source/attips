@@ -295,12 +295,34 @@ function ManagerWorkspace() {
                     {ord.customer_name} ({ord.customer_phone}) • {ord.delivery_address}
                   </div>
                 </div>
-                <div className="text-right">
+                <div className="text-right space-y-1">
                   <div className="font-bold text-lg text-[#3B006B]">₹{ord.total_amount}</div>
-                  <span className="px-2.5 py-0.5 rounded-full bg-[#F4F6FB] border border-[#0C831F] text-[10px] font-bold uppercase text-[#3B006B]">
-                    {ord.order_status.replace(/_/g, " ")}
-                    {ord.delivery_assignment_status ? ` • Rider: ${ord.delivery_assignment_status}` : ""}
-                  </span>
+                  <div className="flex items-center justify-end gap-2">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const win = window.open("", "_blank", "width=760,height=900");
+                        if (!win) return;
+                        const rows = (ord.items || [])
+                          .map(
+                            (it: any) =>
+                              `<tr><td style="padding:8px;border-bottom:1px solid #e5e8f0">${it.product_name}</td><td style="padding:8px;border-bottom:1px solid #e5e8f0;text-align:center">${it.quantity}</td><td style="padding:8px;border-bottom:1px solid #e5e8f0;text-align:right">₹${it.unit_price || ""}</td><td style="padding:8px;border-bottom:1px solid #e5e8f0;text-align:right">₹${it.line_total || ""}</td></tr>`
+                          )
+                          .join("");
+                        win.document.write(
+                          `<!doctype html><html><body style="font-family:Arial,sans-serif;padding:24px"><h2>attips Bill — ${ord.order_number}</h2><p>${ord.customer_name} • ${ord.customer_phone}<br/>${ord.delivery_address}</p><table style="width:100%;border-collapse:collapse"><tbody>${rows}</tbody></table><h3>Total: ₹${ord.total_amount}</h3><script>window.print();</script></body></html>`
+                        );
+                        win.document.close();
+                      }}
+                      className="px-2.5 py-1 rounded-lg bg-[#F4F6FB] border border-[#E5E8F0] text-[11px] font-bold text-[#1A1D21] cursor-pointer"
+                    >
+                      Print Bill
+                    </button>
+                    <span className="px-2.5 py-0.5 rounded-full bg-[#F4F6FB] border border-[#0C831F] text-[10px] font-bold uppercase text-[#3B006B]">
+                      {ord.order_status.replace(/_/g, " ")}
+                      {ord.delivery_assignment_status ? ` • Rider: ${ord.delivery_assignment_status}` : ""}
+                    </span>
+                  </div>
                 </div>
               </div>
 

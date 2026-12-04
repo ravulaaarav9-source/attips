@@ -72,17 +72,64 @@ export async function GET() {
 
   const rawCounts = await dbGet<Record<string, number | string>>(
     `SELECT
+      (SELECT COUNT(*) FROM products) as total_products,
       (SELECT COUNT(*) FROM products WHERE is_active = TRUE) as active_products,
+      (SELECT COUNT(*) FROM products WHERE is_active = FALSE) as inactive_products,
+      (SELECT COALESCE(SUM(quantity_available), 0) FROM inventory) as total_stock_qty,
       (SELECT COUNT(*) FROM customers) as total_customers,
       (SELECT COUNT(*) FROM cab_bookings WHERE status IN ('requested', 'confirmed', 'driver_assigned')) as active_cabs,
-      (SELECT COUNT(*) FROM inventory WHERE quantity_available <= reorder_level) as low_stock_count`
+      (SELECT COUNT(*) FROM inventory WHERE quantity_available <= reorder_level) as low_stock_count,
+      (SELECT COUNT(*) FROM inventory WHERE quantity_available = 0) as out_of_stock_count,
+      (SELECT COUNT(*) FROM complaints WHERE status IN ('open', 'in_progress', 'escalated')) as open_complaints`
   );
 
   const totalCounts = {
+    total_products: asNum(rawCounts?.total_products),
     active_products: asNum(rawCounts?.active_products),
+    inactive_products: asNum(rawCounts?.inactive_products),
+    total_stock_qty: asNum(rawCounts?.total_stock_qty),
     total_customers: asNum(rawCounts?.total_customers),
     active_cabs: asNum(rawCounts?.active_cabs),
     low_stock_count: asNum(rawCounts?.low_stock_count),
+    out_of_stock_count: asNum(rawCounts?.out_of_stock_count),
+    open_complaints: asNum(rawCounts?.open_complaints),
+  };
+
+  const [statusRows, profitRow, expiringProducts, priceHistory, auditLogs] = await Promise.all([
+    dbAll<{ order_status: string; cnt: number | string }>(
+      "SELECT order_status, COUNT(*) as cnt FROM orders GROUP BY order_status"
+    ),
+    dbGet<{ gross_sales: number | string; est_cost: number | string; gst_collected: number | string }>(
+      `SELECT COALESCE(SUM(oi.line_total), 0) as gross_sales,
+              COALESCE(SUM(oi.quantity * COALESCE(p.purchase_price, oi.unit_price * 0.78)), 0) as est_cost,
+              COALESCE(SUM(oi.line_total * COALESCE(p.gst_rate, 0) / (100 + COALESCE(p.gst_rate, 0))), 0) as gst_collected
+       FROM order_items oi
+       JOIN orders o ON o.id = oi.order_id AND o.order_status != 'cancelled'
+       LEFT JOIN products p ON p.id = oi.product_id`
+    ),
+    dbAll(
+      `SELECT id, name, batch_no, expiry_date
+       FROM products
+       WHERE expiry_date IS NOT NULL AND expiry_date != ''
+       ORDER BY expiry_date ASC
+       LIMIT 20`
+    ),
+    dbAll("SELECT * FROM price_history ORDER BY created_at DESC LIMIT 20"),
+    dbAll("SELECT * FROM audit_logs ORDER BY created_at DESC LIMIT 30"),
+  ]);
+
+  const orderStatusCounts: Record<string, number> = {};
+  for (const s of statusRows) {
+    orderStatusCounts[s.order_status] = asNum(s.cnt);
+  }
+
+  const grossSales = asNum(profitRow?.gross_sales);
+  const estCost = asNum(profitRow?.est_cost);
+  const profitSummary = {
+    gross_sales: Math.round(grossSales),
+    estimated_cost: Math.round(estCost),
+    estimated_profit: Math.round(grossSales - estCost),
+    gst_collected: Math.round(asNum(profitRow?.gst_collected)),
   };
 
   const rawBreakdown = await dbAll<{
@@ -146,9 +193,14 @@ export async function GET() {
       monthly,
     },
     counts: totalCounts,
+    orderStatusCounts,
+    profitSummary,
     revenueSeries,
     categoryBreakdown,
     topProducts,
     lowStockItems,
+    expiringProducts,
+    priceHistory,
+    auditLogs,
   });
 }

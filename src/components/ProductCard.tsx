@@ -2,12 +2,13 @@
 
 import React, { memo } from "react";
 import Link from "next/link";
-import { Minus, Plus } from "lucide-react";
+import { Heart, Minus, Plus } from "lucide-react";
 import { useStore, type ProductItem } from "@/context/StoreContext";
 
 export const ProductCard = memo(function ProductCard({ product }: { product: ProductItem }) {
-  const { cart, addToCart, updateCartQty } = useStore();
+  const { cart, addToCart, updateCartQty, wishlist, toggleWishlist } = useStore();
   const inCart = cart.find((i) => i.product_id === product.id);
+  const wished = wishlist.includes(product.id);
   const outOfStock = product.quantity_available <= 0;
   const discountPct =
     product.mrp && product.mrp > product.price
@@ -29,6 +30,18 @@ export const ProductCard = memo(function ProductCard({ product }: { product: Pro
             {discountPct}% OFF
           </span>
         )}
+        <button
+          type="button"
+          onClick={(e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            toggleWishlist(product.id, product.name);
+          }}
+          aria-label="Toggle wishlist"
+          className="absolute top-2.5 right-2.5 w-8 h-8 rounded-full bg-white/90 hover:bg-white flex items-center justify-center shadow-xs cursor-pointer"
+        >
+          <Heart className={`w-4 h-4 ${wished ? "text-[#FF3269] fill-[#FF3269]" : "text-[#64748B]"}`} />
+        </button>
       </Link>
 
       <div className="p-3.5 flex-1 flex flex-col justify-between gap-2.5">

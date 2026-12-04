@@ -28,7 +28,7 @@ const NAV_LINKS = [
 export function Navbar() {
   const pathname = usePathname();
   const router = useRouter();
-  const { settings, user, cartCount, cartSubtotal, setCartOpen, logout, waLink } = useStore();
+  const { settings, user, cartCount, cartSubtotal, setCartOpen, logout, waLink, lang, setLang } = useStore();
   const [searchTerm, setSearchTerm] = useState("");
   const [suggestions, setSuggestions] = useState<ProductItem[]>([]);
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -71,14 +71,23 @@ export function Navbar() {
       ? "/delivery"
       : "/orders";
 
+  if (pathname?.startsWith("/admin")) {
+    return null;
+  }
+
   return (
     <header className="sticky top-0 z-40 bg-white border-b border-[#E5E8F0] shadow-xs">
       {/* Main Clean Header */}
       <div className="max-w-7xl mx-auto px-4 sm:px-6 h-18 flex items-center justify-between gap-3 sm:gap-5">
         {/* Brand */}
-        <Link href="/" className="flex items-center shrink-0">
+        <Link href="/" className="flex items-center gap-2.5 shrink-0">
+          <img
+            src="/assets/attips-logo.jpg"
+            alt="attips"
+            className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl object-cover border border-[#E5E8F0] shadow-xs"
+          />
           <div>
-            <div className="text-2xl sm:text-[28px] font-black tracking-tight text-[#3B006B] lowercase leading-none">
+            <div className="text-2xl sm:text-[26px] font-black tracking-tight text-[#3B006B] lowercase leading-none">
               {(settings.store_name || "attips").toLowerCase()}
             </div>
             <div className="text-[10px] font-semibold text-[#0C831F] mt-0.5">
@@ -144,6 +153,14 @@ export function Navbar() {
 
         {/* Actions */}
         <div className="flex items-center gap-2 shrink-0">
+          <button
+            type="button"
+            onClick={() => setLang(lang === "en" ? "te" : "en")}
+            title="Switch Language (English / తెలుగు)"
+            className="hidden md:inline-flex items-center px-2.5 py-1.5 rounded-xl bg-[#F4F6FB] border border-[#E5E8F0] text-[11px] font-extrabold text-[#3B006B] hover:border-[#3B006B] cursor-pointer"
+          >
+            {lang === "en" ? "తెలుగు" : "EN"}
+          </button>
           <a
             href={waLink("Hello ATTIPS! I have a quick question.")}
             target="_blank"
