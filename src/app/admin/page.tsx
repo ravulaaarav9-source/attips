@@ -123,11 +123,29 @@ function AdminWorkspace({ currentUser }: { currentUser: AuthUser }) {
   const [attendance, setAttendance] = useState<any[]>([]);
   const [movements, setMovements] = useState<any[]>([]);
 
-  // Filters & search
+  // Filters & search (across all Admin tabs)
   const [prodSearch, setProdSearch] = useState("");
   const [orderSearch, setOrderSearch] = useState("");
   const [orderStatusFilter, setOrderStatusFilter] = useState("all");
   const [customerSearch, setCustomerSearch] = useState("");
+  const [resetPwdCustId, setResetPwdCustId] = useState<string | null>(null);
+  const [resetPwdValue, setResetPwdValue] = useState("");
+  const [offerSearch, setOfferSearch] = useState("");
+  const [posSearch, setPosSearch] = useState("");
+  const [requestSearch, setRequestSearch] = useState("");
+  const [requestStatusFilter, setRequestStatusFilter] = useState("all");
+  const [deliverySearch, setDeliverySearch] = useState("");
+  const [cabStatusFilter, setCabStatusFilter] = useState("all");
+  const [supplierSearch, setSupplierSearch] = useState("");
+  const [packingSearch, setPackingSearch] = useState("");
+  const [staffSearch, setStaffSearch] = useState("");
+  const [taskSearch, setTaskSearch] = useState("");
+  const [attSearch, setAttSearch] = useState("");
+  const [permSearch, setPermSearch] = useState("");
+  const [stockSearch, setStockSearch] = useState("");
+  const [stockMoveTypeFilter, setStockMoveTypeFilter] = useState("all");
+  const [catSearch, setCatSearch] = useState("");
+  const [logSearch, setLogSearch] = useState("");
 
   // Product Form
   const [editingProdId, setEditingProdId] = useState<string | null>(null);
@@ -218,7 +236,7 @@ function AdminWorkspace({ currentUser }: { currentUser: AuthUser }) {
     assigned_to_user_id: "",
     title: "",
     description: "",
-    priority: "normal",
+    priority: "medium",
     due_date: "",
   });
 
@@ -317,6 +335,13 @@ function AdminWorkspace({ currentUser }: { currentUser: AuthUser }) {
   }, [loadAll]);
 
   const deliveryRiders = useMemo(() => staff.filter((s) => s.role === "delivery" && s.is_active), [staff]);
+  const employeesList = useMemo(() => staff.filter((s) => s.role === "employee" && s.is_active), [staff]);
+  const getEmpBusyCount = (empId: string) =>
+    orders.filter(
+      (o) =>
+        o.assigned_employee_id === empId &&
+        ["pending", "approved", "preparing"].includes(o.order_status)
+    ).length;
 
   const totalProductsCount = analytics?.counts?.total_products ?? products.length;
   const activeProductsCount =
@@ -588,21 +613,21 @@ function AdminWorkspace({ currentUser }: { currentUser: AuthUser }) {
   return (
     <div className="min-h-screen flex flex-col bg-[#F4F6FB] text-[#1A1D21]">
       {/* Main Website Gradient Header */}
-      <header className="sticky top-0 z-40 h-16 bg-gradient-to-r from-[#3B006B] via-[#530F8C] to-[#FF3269] text-white px-4 sm:px-6 flex items-center justify-between border-b border-white/15 shadow-md">
+      <header className="sticky top-0 z-40 h-18 bg-gradient-to-r from-[#3B006B] via-[#530F8C] to-[#FF3269] text-white px-4 sm:px-6 flex items-center justify-between border-b border-white/15 shadow-md">
         <div className="flex items-center gap-3">
           <button
             type="button"
             onClick={() => setSidebarOpen((s) => !s)}
-            className="lg:hidden p-2 rounded-lg bg-white/15 hover:bg-white/25 cursor-pointer"
+            className="sm:hidden p-2 rounded-lg bg-white/15 hover:bg-white/25 cursor-pointer"
             aria-label="Toggle admin sidebar"
           >
             {sidebarOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
           </button>
-          <div className="bg-white rounded-xl px-2.5 py-1 shadow-xs">
+          <div className="bg-white rounded-xl px-3 py-1 shadow-xs">
             <img
               src="/assets/attips-logo.jpg"
               alt="attips — Everything at your Fingertips"
-              className="h-9 sm:h-10 w-auto object-contain"
+              className="h-11 sm:h-12 w-auto object-contain"
             />
           </div>
         </div>
@@ -630,11 +655,11 @@ function AdminWorkspace({ currentUser }: { currentUser: AuthUser }) {
       </header>
 
       <div className="flex-1 flex relative">
-        {/* Left Gradient Purple Sidebar */}
+        {/* Persistent Admin Sidebar Block */}
         <aside
           className={`${
-            sidebarOpen ? "fixed inset-y-16 left-0 z-30 block" : "hidden"
-          } lg:block w-64 shrink-0 bg-gradient-to-b from-[#3B006B] via-[#450778] to-[#240042] text-white/85 border-r border-white/10 overflow-y-auto`}
+            sidebarOpen ? "fixed inset-y-18 left-0 z-30 block" : "hidden"
+          } sm:block sm:sticky sm:top-18 sm:h-[calc(100vh-4.5rem)] w-56 lg:w-64 shrink-0 bg-gradient-to-b from-[#3B006B] via-[#450778] to-[#240042] text-white/85 border-r border-white/10 overflow-y-auto shadow-lg`}
         >
           <nav className="p-3 space-y-1">
             {SIDEBAR_ITEMS.map((item) => {
@@ -1334,7 +1359,18 @@ function AdminWorkspace({ currentUser }: { currentUser: AuthUser }) {
                     </button>
                   </form>
                   <div className="space-y-2">
-                    {offers.map((o) => (
+                    <input
+                      value={offerSearch}
+                      onChange={(e) => setOfferSearch(e.target.value)}
+                      placeholder="Search offers, banners, reviews..."
+                      className="w-full px-3 py-2 rounded-lg border border-[#E2E8F0] text-xs"
+                    />
+                    {offers
+                      .filter((o) => {
+                        const q = offerSearch.trim().toLowerCase();
+                        return !q || String(o.code).toLowerCase().includes(q) || String(o.title).toLowerCase().includes(q);
+                      })
+                      .map((o) => (
                       <div key={o.id} className="p-3 rounded-lg bg-[#F8FAFC] border border-[#E2E8F0] flex justify-between items-center text-xs">
                         <div>
                           <strong>{o.code}</strong> — {o.title}
@@ -1399,7 +1435,12 @@ function AdminWorkspace({ currentUser }: { currentUser: AuthUser }) {
                     </button>
                   </form>
                   <div className="space-y-2">
-                    {banners.map((b) => (
+                    {banners
+                      .filter((b) => {
+                        const q = offerSearch.trim().toLowerCase();
+                        return !q || String(b.title).toLowerCase().includes(q);
+                      })
+                      .map((b) => (
                       <div key={b.id} className="p-2.5 rounded-lg bg-[#F8FAFC] border border-[#E2E8F0] flex justify-between text-xs">
                         <strong>{b.title}</strong>
                         <button
@@ -1468,7 +1509,12 @@ function AdminWorkspace({ currentUser }: { currentUser: AuthUser }) {
                       </button>
                     </form>
                     <div className="space-y-1.5 max-h-40 overflow-y-auto">
-                      {testimonials.map((t) => (
+                      {testimonials
+                        .filter((t) => {
+                          const q = offerSearch.trim().toLowerCase();
+                          return !q || String(t.customer_name).toLowerCase().includes(q) || String(t.quote).toLowerCase().includes(q);
+                        })
+                        .map((t) => (
                         <div key={t.id} className="p-2 rounded-lg bg-[#F8FAFC] flex justify-between items-center text-xs">
                           <span className="truncate">{t.customer_name}: {t.quote}</span>
                           <button
@@ -1495,13 +1541,25 @@ function AdminWorkspace({ currentUser }: { currentUser: AuthUser }) {
               <div className="grid lg:grid-cols-12 gap-6 items-start">
                 <div className="lg:col-span-7 bg-white border border-[#E2E8F0] rounded-xl p-5 space-y-4">
                   <h2 className="text-base font-extrabold text-[#3B006B]">Create Store / WhatsApp Order</h2>
+                  <input
+                    value={posSearch}
+                    onChange={(e) => setPosSearch(e.target.value)}
+                    placeholder="Search items for quick POS billing..."
+                    className="w-full px-3 py-2 rounded-lg border border-[#E2E8F0] text-xs"
+                  />
                   <div className="flex flex-wrap gap-2 text-xs">
                     <select
                       value={posProductId}
                       onChange={(e) => setPosProductId(e.target.value)}
                       className="flex-1 min-w-[200px] px-3 py-2 rounded-lg border border-[#E2E8F0]"
                     >
-                      {products.filter((p) => p.quantity_available > 0).map((p) => (
+                      {products
+                        .filter((p) => {
+                          if (p.quantity_available <= 0) return false;
+                          const q = posSearch.trim().toLowerCase();
+                          return !q || String(p.name).toLowerCase().includes(q) || String(p.sku || "").toLowerCase().includes(q);
+                        })
+                        .map((p) => (
                         <option key={p.id} value={p.id}>
                           {p.name} ({p.unit}) — ₹{p.price} (Stock: {p.quantity_available})
                         </option>
@@ -1652,21 +1710,21 @@ function AdminWorkspace({ currentUser }: { currentUser: AuthUser }) {
                     <tbody>
                       {customers
                         .filter((c) => {
-                          const q = customerSearch.toLowerCase();
+                          const q = customerSearch.trim().toLowerCase();
                           if (!q) return true;
                           return (
-                            String(c.full_name || "").toLowerCase().includes(q) ||
+                            String(c.name || c.full_name || "").toLowerCase().includes(q) ||
                             String(c.phone || "").toLowerCase().includes(q) ||
                             String(c.email || "").toLowerCase().includes(q)
                           );
                         })
                         .map((c) => (
                           <tr key={c.id} className="border-t border-[#E2E8F0]">
-                            <td className="p-3.5 font-bold text-[#3B006B]">{c.full_name}</td>
+                            <td className="p-3.5 font-bold text-[#3B006B]">{c.name || c.full_name}</td>
                             <td className="p-3.5 text-[#475569]">
                               {c.phone} {c.email ? `• ${c.email}` : ""}
                             </td>
-                            <td className="p-3.5">{c.order_count || 0}</td>
+                            <td className="p-3.5">{c.total_orders ?? c.order_count ?? 0}</td>
                             <td className="p-3.5 font-bold text-[#0C831F]">₹{Number(c.total_spend || 0).toFixed(0)}</td>
                             <td className="p-3.5">
                               <span
@@ -1677,37 +1735,90 @@ function AdminWorkspace({ currentUser }: { currentUser: AuthUser }) {
                                 {c.is_blocked ? "Blocked" : "Active"}
                               </span>
                             </td>
-                            <td className="p-3.5 flex items-center gap-2">
-                              <button
-                                type="button"
-                                onClick={async () => {
-                                  const res = await fetch("/api/admin/customers", {
-                                    method: "PATCH",
-                                    headers: { "Content-Type": "application/json" },
-                                    body: JSON.stringify({ id: c.id, is_blocked: !c.is_blocked }),
-                                  });
-                                  if (res.ok) {
-                                    showToast(c.is_blocked ? "Customer unblocked" : "Customer blocked");
-                                    loadAll();
-                                  }
-                                }}
-                                className="px-2.5 py-1 rounded-md bg-[#F3E8FF] text-[#3B006B] font-bold cursor-pointer"
-                              >
-                                {c.is_blocked ? "Unblock" : "Block"}
-                              </button>
-                              <button
-                                type="button"
-                                onClick={async () => {
-                                  const res = await fetch(`/api/admin/customers?id=${c.id}`, { method: "DELETE" });
-                                  if (res.ok) {
-                                    showToast("Customer deleted");
-                                    loadAll();
-                                  }
-                                }}
-                                className="text-red-600 cursor-pointer"
-                              >
-                                <Trash2 className="w-4 h-4" />
-                              </button>
+                            <td className="p-3.5 space-y-2">
+                              <div className="flex flex-wrap items-center gap-2">
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    if (resetPwdCustId === c.id) {
+                                      setResetPwdCustId(null);
+                                      setResetPwdValue("");
+                                    } else {
+                                      setResetPwdCustId(c.id);
+                                      setResetPwdValue("");
+                                    }
+                                  }}
+                                  className="px-2.5 py-1 rounded-md bg-amber-100 text-amber-900 font-bold cursor-pointer"
+                                >
+                                  Reset Password
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={async () => {
+                                    const res = await fetch("/api/admin/customers", {
+                                      method: "PATCH",
+                                      headers: { "Content-Type": "application/json" },
+                                      body: JSON.stringify({ id: c.id, is_blocked: !c.is_blocked }),
+                                    });
+                                    if (res.ok) {
+                                      showToast(c.is_blocked ? "Customer unblocked" : "Customer blocked");
+                                      loadAll();
+                                    }
+                                  }}
+                                  className="px-2.5 py-1 rounded-md bg-[#F3E8FF] text-[#3B006B] font-bold cursor-pointer"
+                                >
+                                  {c.is_blocked ? "Unblock" : "Block"}
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={async () => {
+                                    const res = await fetch(`/api/admin/customers?id=${c.id}`, { method: "DELETE" });
+                                    if (res.ok) {
+                                      showToast("Customer deleted");
+                                      loadAll();
+                                    }
+                                  }}
+                                  className="text-red-600 cursor-pointer"
+                                >
+                                  <Trash2 className="w-4 h-4" />
+                                </button>
+                              </div>
+                              {resetPwdCustId === c.id && (
+                                <div className="flex items-center gap-1.5">
+                                  <input
+                                    type="text"
+                                    value={resetPwdValue}
+                                    onChange={(e) => setResetPwdValue(e.target.value)}
+                                    placeholder="New password (6+ chars)"
+                                    className="px-2.5 py-1 rounded border border-[#E2E8F0] text-xs w-40"
+                                  />
+                                  <button
+                                    type="button"
+                                    onClick={async () => {
+                                      if (resetPwdValue.length < 6) {
+                                        return showToast("Password must be 6+ characters");
+                                      }
+                                      const res = await fetch("/api/admin/customers", {
+                                        method: "PATCH",
+                                        headers: { "Content-Type": "application/json" },
+                                        body: JSON.stringify({ id: c.id, new_password: resetPwdValue }),
+                                      });
+                                      const d = await res.json().catch(() => ({}));
+                                      if (res.ok) {
+                                        showToast(d.message || "Customer password reset");
+                                        setResetPwdCustId(null);
+                                        setResetPwdValue("");
+                                        loadAll();
+                                      } else {
+                                        showToast(d.error || "Could not reset password");
+                                      }
+                                    }}
+                                    className="px-2.5 py-1 rounded bg-[#0C831F] text-white font-bold cursor-pointer"
+                                  >
+                                    Save
+                                  </button>
+                                </div>
+                              )}
                             </td>
                           </tr>
                         ))}
@@ -1775,6 +1886,7 @@ function AdminWorkspace({ currentUser }: { currentUser: AuthUser }) {
                         <th className="p-3.5">Items</th>
                         <th className="p-3.5">Total</th>
                         <th className="p-3.5">Status</th>
+                        <th className="p-3.5">Assign Employee</th>
                         <th className="p-3.5">Delivery Partner</th>
                         <th className="p-3.5">Invoice</th>
                       </tr>
@@ -1807,6 +1919,46 @@ function AdminWorkspace({ currentUser }: { currentUser: AuthUser }) {
                                 )
                               )}
                             </select>
+                          </td>
+                          <td className="p-3.5">
+                            <div className="flex items-center gap-1.5">
+                              <select
+                                value={o.assigned_employee_id || ""}
+                                onChange={(e) =>
+                                  updateOrder(o.id, {
+                                    assigned_employee_id: e.target.value || null,
+                                    order_status:
+                                      e.target.value && o.order_status === "pending" ? "approved" : o.order_status,
+                                  })
+                                }
+                                className="px-2 py-1 rounded-lg border border-[#E2E8F0] text-xs"
+                              >
+                                <option value="">Unassigned</option>
+                                {employeesList.map((emp) => {
+                                  const busy = getEmpBusyCount(emp.id);
+                                  return (
+                                    <option key={emp.id} value={emp.id}>
+                                      {emp.full_name} {busy > 0 ? `(Busy: ${busy})` : "(Free)"}
+                                    </option>
+                                  );
+                                })}
+                              </select>
+                              {o.assigned_employee_id && (
+                                <button
+                                  type="button"
+                                  title="Pull back employee allotment if busy"
+                                  onClick={() =>
+                                    updateOrder(o.id, {
+                                      assigned_employee_id: null,
+                                      order_status: o.order_status === "preparing" ? "approved" : o.order_status,
+                                    })
+                                  }
+                                  className="px-2 py-1 rounded bg-amber-100 text-amber-800 text-[10px] font-extrabold cursor-pointer whitespace-nowrap"
+                                >
+                                  Pull Back
+                                </button>
+                              )}
+                            </div>
                           </td>
                           <td className="p-3.5">
                             <select
@@ -1844,12 +1996,45 @@ function AdminWorkspace({ currentUser }: { currentUser: AuthUser }) {
             {/* 7. CUSTOMER REQUESTS */}
             {tab === "requests" && (
               <div className="bg-white border border-[#E2E8F0] rounded-xl p-5 space-y-4">
-                <h2 className="text-base font-extrabold text-[#3B006B]">Customer Requests & Complaints</h2>
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <h2 className="text-base font-extrabold text-[#3B006B]">Customer Requests & Complaints</h2>
+                  <div className="flex flex-wrap gap-2">
+                    <input
+                      value={requestSearch}
+                      onChange={(e) => setRequestSearch(e.target.value)}
+                      placeholder="Search requests by name, phone, message..."
+                      className="px-3 py-1.5 rounded-lg border border-[#E2E8F0] text-xs w-60"
+                    />
+                    <select
+                      value={requestStatusFilter}
+                      onChange={(e) => setRequestStatusFilter(e.target.value)}
+                      className="px-3 py-1.5 rounded-lg border border-[#E2E8F0] text-xs font-semibold"
+                    >
+                      <option value="all">All Status</option>
+                      <option value="open">Open</option>
+                      <option value="in_progress">In Progress</option>
+                      <option value="resolved">Resolved</option>
+                      <option value="closed">Closed</option>
+                    </select>
+                  </div>
+                </div>
                 {complaints.length === 0 ? (
                   <p className="text-xs text-[#64748B]">No customer support requests logged yet.</p>
                 ) : (
                   <div className="space-y-3">
-                    {complaints.map((c) => (
+                    {complaints
+                      .filter((c) => {
+                        if (requestStatusFilter !== "all" && c.status !== requestStatusFilter) return false;
+                        const q = requestSearch.trim().toLowerCase();
+                        return (
+                          !q ||
+                          String(c.customer_name || "").toLowerCase().includes(q) ||
+                          String(c.customer_phone || "").toLowerCase().includes(q) ||
+                          String(c.message || "").toLowerCase().includes(q) ||
+                          String(c.order_number || "").toLowerCase().includes(q)
+                        );
+                      })
+                      .map((c) => (
                       <div key={c.id} className="p-4 rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] flex flex-wrap justify-between gap-4 text-xs">
                         <div className="space-y-1 max-w-xl">
                           <div className="font-extrabold text-[#3B006B]">
@@ -1893,8 +2078,37 @@ function AdminWorkspace({ currentUser }: { currentUser: AuthUser }) {
             {/* 8. DELIVERY PARTNERS + CAB BOOKINGS */}
             {tab === "delivery" && (
               <div className="space-y-6">
+                <div className="bg-white border border-[#E2E8F0] rounded-xl p-4 flex flex-wrap items-center justify-between gap-2">
+                  <input
+                    value={deliverySearch}
+                    onChange={(e) => setDeliverySearch(e.target.value)}
+                    placeholder="Search riders or cab bookings (name, phone, route, booking #)..."
+                    className="px-3 py-2 rounded-lg border border-[#E2E8F0] text-xs w-full sm:w-80"
+                  />
+                  <select
+                    value={cabStatusFilter}
+                    onChange={(e) => setCabStatusFilter(e.target.value)}
+                    className="px-3 py-2 rounded-lg border border-[#E2E8F0] text-xs font-semibold"
+                  >
+                    <option value="all">All Cab Statuses</option>
+                    {["requested", "confirmed", "driver_assigned", "on_trip", "completed", "cancelled"].map((s) => (
+                      <option key={s} value={s}>{s}</option>
+                    ))}
+                  </select>
+                </div>
+
                 <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
-                  {deliveryRiders.map((rider) => {
+                  {deliveryRiders
+                    .filter((rider) => {
+                      const q = deliverySearch.trim().toLowerCase();
+                      return (
+                        !q ||
+                        String(rider.full_name || "").toLowerCase().includes(q) ||
+                        String(rider.phone || "").toLowerCase().includes(q) ||
+                        String(rider.vehicle_info || "").toLowerCase().includes(q)
+                      );
+                    })
+                    .map((rider) => {
                     const activeAssigned = orders.filter(
                       (o) =>
                         o.assigned_delivery_id === rider.id &&
@@ -1934,7 +2148,20 @@ function AdminWorkspace({ currentUser }: { currentUser: AuthUser }) {
                       </tr>
                     </thead>
                     <tbody>
-                      {cabs.map((c) => (
+                      {cabs
+                        .filter((c) => {
+                          if (cabStatusFilter !== "all" && c.status !== cabStatusFilter) return false;
+                          const q = deliverySearch.trim().toLowerCase();
+                          return (
+                            !q ||
+                            String(c.booking_number || c.booking_code || "").toLowerCase().includes(q) ||
+                            String(c.customer_name || "").toLowerCase().includes(q) ||
+                            String(c.customer_phone || "").toLowerCase().includes(q) ||
+                            String(c.pickup_location || "").toLowerCase().includes(q) ||
+                            String(c.drop_location || c.destination || "").toLowerCase().includes(q)
+                          );
+                        })
+                        .map((c) => (
                         <tr key={c.id} className="border-t border-[#E2E8F0]">
                           <td className="p-3.5 font-bold">{c.booking_number}</td>
                           <td className="p-3.5">{c.customer_name} ({c.customer_phone})</td>
@@ -2015,7 +2242,16 @@ function AdminWorkspace({ currentUser }: { currentUser: AuthUser }) {
                   </button>
                 </form>
 
-                <div className="lg:col-span-8 bg-white border border-[#E2E8F0] rounded-xl overflow-x-auto">
+                <div className="lg:col-span-8 bg-white border border-[#E2E8F0] rounded-xl overflow-hidden">
+                  <div className="p-3.5 border-b border-[#E2E8F0]">
+                    <input
+                      value={supplierSearch}
+                      onChange={(e) => setSupplierSearch(e.target.value)}
+                      placeholder="Search vendors by name, contact, phone, GSTIN..."
+                      className="px-3 py-2 rounded-lg border border-[#E2E8F0] text-xs w-full sm:w-80"
+                    />
+                  </div>
+                  <div className="overflow-x-auto">
                   <table className="w-full text-left text-xs">
                     <thead className="bg-[#F8FAFC] text-[#475569] uppercase">
                       <tr>
@@ -2026,7 +2262,18 @@ function AdminWorkspace({ currentUser }: { currentUser: AuthUser }) {
                       </tr>
                     </thead>
                     <tbody>
-                      {suppliers.map((s) => (
+                      {suppliers
+                        .filter((s) => {
+                          const q = supplierSearch.trim().toLowerCase();
+                          return (
+                            !q ||
+                            String(s.name || "").toLowerCase().includes(q) ||
+                            String(s.contact_person || "").toLowerCase().includes(q) ||
+                            String(s.phone || "").toLowerCase().includes(q) ||
+                            String(s.gstin || "").toLowerCase().includes(q)
+                          );
+                        })
+                        .map((s) => (
                         <tr key={s.id} className="border-t border-[#E2E8F0]">
                           <td className="p-3.5">
                             <div className="font-bold text-[#3B006B]">{s.name}</div>
@@ -2050,12 +2297,22 @@ function AdminWorkspace({ currentUser }: { currentUser: AuthUser }) {
                       ))}
                     </tbody>
                   </table>
+                  </div>
                 </div>
               </div>
             )}
 
             {/* 10. PACKING LIST */}
             {tab === "packing" && (
+              <div className="space-y-4">
+                <div className="bg-white border border-[#E2E8F0] rounded-xl p-4">
+                  <input
+                    value={packingSearch}
+                    onChange={(e) => setPackingSearch(e.target.value)}
+                    placeholder="Search packing items, order #, or customer name..."
+                    className="px-3 py-2 rounded-lg border border-[#E2E8F0] text-xs w-full sm:w-80"
+                  />
+                </div>
               <div className="grid lg:grid-cols-12 gap-6">
                 <div className="lg:col-span-5 bg-white border border-[#E2E8F0] rounded-xl p-5 space-y-3">
                   <div className="flex justify-between items-center">
@@ -2072,7 +2329,12 @@ function AdminWorkspace({ currentUser }: { currentUser: AuthUser }) {
                     <p className="text-xs text-[#64748B]">All open orders are packed!</p>
                   ) : (
                     <div className="space-y-2">
-                      {consolidatedPacking.map((it) => (
+                      {consolidatedPacking
+                        .filter((it) => {
+                          const q = packingSearch.trim().toLowerCase();
+                          return !q || it.name.toLowerCase().includes(q);
+                        })
+                        .map((it) => (
                         <div key={`${it.name}-${it.unit}`} className="p-3 rounded-lg bg-[#F8FAFC] border border-[#E2E8F0] flex justify-between text-xs">
                           <span className="font-bold">{it.name} ({it.unit})</span>
                           <span className="font-extrabold text-[#0C831F]">× {it.qty}</span>
@@ -2084,7 +2346,17 @@ function AdminWorkspace({ currentUser }: { currentUser: AuthUser }) {
 
                 <div className="lg:col-span-7 bg-white border border-[#E2E8F0] rounded-xl p-5 space-y-3">
                   <h2 className="text-base font-extrabold text-[#3B006B]">Orders Pending Packing ({activePackingOrders.length})</h2>
-                  {activePackingOrders.map((o) => (
+                  {activePackingOrders
+                    .filter((o) => {
+                      const q = packingSearch.trim().toLowerCase();
+                      return (
+                        !q ||
+                        String(o.order_number || "").toLowerCase().includes(q) ||
+                        String(o.customer_name || "").toLowerCase().includes(q) ||
+                        (o.items || []).some((i: any) => String(i.product_name).toLowerCase().includes(q))
+                      );
+                    })
+                    .map((o) => (
                     <div key={o.id} className="p-4 rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] flex flex-wrap items-center justify-between gap-3 text-xs">
                       <div>
                         <div className="font-extrabold">{o.order_number} — {o.customer_name}</div>
@@ -2102,6 +2374,7 @@ function AdminWorkspace({ currentUser }: { currentUser: AuthUser }) {
                     </div>
                   ))}
                 </div>
+              </div>
               </div>
             )}
 
@@ -2148,9 +2421,28 @@ function AdminWorkspace({ currentUser }: { currentUser: AuthUser }) {
                   </form>
 
                   <div className="lg:col-span-8 bg-white border border-[#E2E8F0] rounded-xl p-5 space-y-4">
-                    <h2 className="text-base font-extrabold text-[#3B006B]">Staff Directory ({staff.length})</h2>
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <h2 className="text-base font-extrabold text-[#3B006B]">Staff Directory ({staff.length})</h2>
+                      <input
+                        value={staffSearch}
+                        onChange={(e) => setStaffSearch(e.target.value)}
+                        placeholder="Search staff by name, email, role..."
+                        className="px-3 py-1.5 rounded-lg border border-[#E2E8F0] text-xs w-full sm:w-60"
+                      />
+                    </div>
                     <div className="space-y-2 max-h-72 overflow-y-auto">
-                      {staff.map((s) => (
+                      {staff
+                        .filter((s) => {
+                          const q = staffSearch.trim().toLowerCase();
+                          return (
+                            !q ||
+                            String(s.full_name || "").toLowerCase().includes(q) ||
+                            String(s.email || "").toLowerCase().includes(q) ||
+                            String(s.role || "").toLowerCase().includes(q) ||
+                            String(s.phone || "").toLowerCase().includes(q)
+                          );
+                        })
+                        .map((s) => (
                         <div key={s.id} className="p-3 rounded-lg bg-[#F8FAFC] border border-[#E2E8F0] flex flex-wrap justify-between items-center gap-2 text-xs">
                           <div>
                             <div className="font-bold text-[#3B006B]">
@@ -2230,9 +2522,9 @@ function AdminWorkspace({ currentUser }: { currentUser: AuthUser }) {
                         onChange={(e) => setTaskForm({ ...taskForm, priority: e.target.value })}
                         className="px-3 py-2 rounded-lg border border-[#E2E8F0]"
                       >
-                        <option value="normal">Normal Priority</option>
+                        <option value="medium">Normal Priority</option>
                         <option value="high">High Priority</option>
-                        <option value="urgent">Urgent</option>
+                        <option value="low">Low Priority</option>
                       </select>
                       <input
                         required
@@ -2245,24 +2537,77 @@ function AdminWorkspace({ currentUser }: { currentUser: AuthUser }) {
                         Assign Task
                       </button>
                     </form>
+                    <input
+                      value={taskSearch}
+                      onChange={(e) => setTaskSearch(e.target.value)}
+                      placeholder="Search tasks by title or staff name..."
+                      className="w-full px-3 py-1.5 rounded-lg border border-[#E2E8F0] text-xs"
+                    />
                     <div className="space-y-1.5 max-h-48 overflow-y-auto">
-                      {tasks.map((t) => (
-                        <div key={t.id} className="p-2.5 rounded-lg bg-[#F8FAFC] flex justify-between items-center">
+                      {tasks
+                        .filter((t) => {
+                          const q = taskSearch.trim().toLowerCase();
+                          return (
+                            !q ||
+                            String(t.title || "").toLowerCase().includes(q) ||
+                            String(t.assigned_to_name || t.assigned_name || "").toLowerCase().includes(q)
+                          );
+                        })
+                        .map((t) => (
+                        <div key={t.id} className="p-2.5 rounded-lg bg-[#F8FAFC] flex flex-wrap justify-between items-center gap-2">
                           <div>
-                            <strong>{t.title}</strong> → {t.assigned_to_name}
+                            <strong>{t.title}</strong> → {t.assigned_to_name || t.assigned_name || "Unassigned"}
                           </div>
-                          <span className="px-2 py-0.5 rounded bg-white border border-[#E2E8F0] uppercase font-bold text-[10px]">
-                            {t.status}
-                          </span>
+                          <div className="flex items-center gap-1.5">
+                            {(t.assigned_to || t.assigned_to_name || t.assigned_name) && (
+                              <button
+                                type="button"
+                                onClick={async () => {
+                                  const res = await fetch("/api/tasks", {
+                                    method: "PATCH",
+                                    headers: { "Content-Type": "application/json" },
+                                    body: JSON.stringify({ id: t.id, assigned_to: null, status: "pending" }),
+                                  });
+                                  if (res.ok) {
+                                    showToast("Pulled back task from employee");
+                                    loadAll();
+                                  }
+                                }}
+                                className="px-2 py-0.5 rounded bg-amber-100 text-amber-800 font-extrabold text-[10px] cursor-pointer"
+                              >
+                                Pull Back
+                              </button>
+                            )}
+                            <span className="px-2 py-0.5 rounded bg-white border border-[#E2E8F0] uppercase font-bold text-[10px]">
+                              {t.status}
+                            </span>
+                          </div>
                         </div>
                       ))}
                     </div>
                   </div>
 
                   <div className="bg-white border border-[#E2E8F0] rounded-xl p-5 space-y-3 text-xs">
-                    <h3 className="text-base font-extrabold text-[#3B006B]">Staff Attendance & Leave Logs</h3>
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <h3 className="text-base font-extrabold text-[#3B006B]">Staff Attendance & Leave Logs</h3>
+                      <input
+                        value={attSearch}
+                        onChange={(e) => setAttSearch(e.target.value)}
+                        placeholder="Search staff or punch..."
+                        className="px-2.5 py-1.5 rounded-lg border border-[#E2E8F0] text-xs w-44"
+                      />
+                    </div>
                     <div className="space-y-2 max-h-72 overflow-y-auto">
-                      {attendance.map((a) => (
+                      {attendance
+                        .filter((a) => {
+                          const q = attSearch.trim().toLowerCase();
+                          return (
+                            !q ||
+                            String(a.user_name || "").toLowerCase().includes(q) ||
+                            String(a.action_type || "").toLowerCase().includes(q)
+                          );
+                        })
+                        .map((a) => (
                         <div key={a.id} className="p-3 rounded-lg bg-[#F8FAFC] border border-[#E2E8F0] flex justify-between items-center">
                           <div>
                             <div className="font-bold">{a.user_name} ({a.user_role})</div>
@@ -2315,14 +2660,20 @@ function AdminWorkspace({ currentUser }: { currentUser: AuthUser }) {
                 <div className="bg-white border border-[#E2E8F0] rounded-xl p-5 space-y-4">
                   <div className="flex flex-wrap items-center justify-between gap-3">
                     <h3 className="text-base font-extrabold text-[#3B006B]">Role Permissions Matrix</h3>
-                    <div className="flex flex-wrap gap-1.5">
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <input
+                        value={permSearch}
+                        onChange={(e) => setPermSearch(e.target.value)}
+                        placeholder="Filter module..."
+                        className="px-3 py-1 rounded-full border border-[#E2E8F0] text-xs w-40"
+                      />
                       {(["all", "manager", "employee", "delivery", "admin"] as const).map((rf) => (
                         <button
                           key={rf}
                           type="button"
                           onClick={() => setPermRoleFilter(rf)}
                           className={`px-3 py-1 rounded-full text-xs font-bold capitalize cursor-pointer ${
-                            permRoleFilter === rf ? "bg-[#3B006B] text-white" : "bg-[#F3E8FF] text-[#3B006B] text-[#1E293B]"
+                            permRoleFilter === rf ? "bg-[#3B006B] text-white" : "bg-[#F3E8FF] text-[#3B006B]"
                           }`}
                         >
                           {rf === "all" ? "All Roles" : rf}
@@ -2344,7 +2695,12 @@ function AdminWorkspace({ currentUser }: { currentUser: AuthUser }) {
                       </thead>
                       <tbody>
                         {permissions
-                          .filter((p) => permRoleFilter === "all" || p.role === permRoleFilter)
+                          .filter((p) => {
+                            if (permRoleFilter !== "all" && p.role !== permRoleFilter) return false;
+                            const q = permSearch.trim().toLowerCase();
+                            const label = (MODULE_LABELS[p.module_name] || p.module_name).toLowerCase();
+                            return !q || label.includes(q) || String(p.role).toLowerCase().includes(q);
+                          })
                           .map((p) => (
                             <tr key={`${p.role}-${p.module_name}`} className="border-t border-[#E2E8F0]">
                               <td className="p-3 font-bold uppercase text-[#3B006B]">{p.role}</td>
@@ -2476,9 +2832,42 @@ function AdminWorkspace({ currentUser }: { currentUser: AuthUser }) {
                   )}
 
                   <div className="bg-white border border-[#E2E8F0] rounded-xl p-5 space-y-3">
-                    <h3 className="text-base font-extrabold text-[#3B006B]">Recent Stock Ledger</h3>
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <h3 className="text-base font-extrabold text-[#3B006B]">Recent Stock Ledger</h3>
+                      <div className="flex flex-wrap gap-2">
+                        <input
+                          value={stockSearch}
+                          onChange={(e) => setStockSearch(e.target.value)}
+                          placeholder="Search stock item or note..."
+                          className="px-3 py-1.5 rounded-lg border border-[#E2E8F0] text-xs w-48"
+                        />
+                        <select
+                          value={stockMoveTypeFilter}
+                          onChange={(e) => setStockMoveTypeFilter(e.target.value)}
+                          className="px-3 py-1.5 rounded-lg border border-[#E2E8F0] text-xs font-semibold"
+                        >
+                          <option value="all">All Types</option>
+                          <option value="in">Stock IN</option>
+                          <option value="out">Stock OUT</option>
+                          <option value="damaged">Damaged</option>
+                          <option value="wasted">Wasted</option>
+                          <option value="adjustment">Adjustment</option>
+                        </select>
+                      </div>
+                    </div>
                     <div className="space-y-2 max-h-96 overflow-y-auto text-xs">
-                      {movements.map((m) => (
+                      {movements
+                        .filter((m) => {
+                          if (stockMoveTypeFilter !== "all" && m.movement_type !== stockMoveTypeFilter) return false;
+                          const q = stockSearch.trim().toLowerCase();
+                          return (
+                            !q ||
+                            String(m.product_name || "").toLowerCase().includes(q) ||
+                            String(m.supplier_name || "").toLowerCase().includes(q) ||
+                            String(m.notes || "").toLowerCase().includes(q)
+                          );
+                        })
+                        .map((m) => (
                         <div key={m.id} className="p-3 rounded-lg bg-[#F8FAFC] border border-[#E2E8F0] flex justify-between">
                           <div>
                             <strong>{m.product_name}</strong> •{" "}
@@ -2657,8 +3046,16 @@ function AdminWorkspace({ currentUser }: { currentUser: AuthUser }) {
                         {editingCatId ? "Save" : "Add"}
                       </button>
                     </form>
+                    <input
+                      value={catSearch}
+                      onChange={(e) => setCatSearch(e.target.value)}
+                      placeholder="Search categories..."
+                      className="w-full px-3 py-1.5 rounded-lg border border-[#E2E8F0]"
+                    />
                     <div className="space-y-1.5">
-                      {categories.map((c) => (
+                      {categories
+                        .filter((c) => !catSearch.trim() || String(c.name).toLowerCase().includes(catSearch.trim().toLowerCase()))
+                        .map((c) => (
                         <div key={c.id} className="p-2 rounded-lg bg-[#F8FAFC] flex justify-between items-center">
                           <span className="font-bold">{c.name}</span>
                           <button
@@ -2679,14 +3076,32 @@ function AdminWorkspace({ currentUser }: { currentUser: AuthUser }) {
 
                   {/* Audit & WhatsApp Logs */}
                   <div className="bg-white border border-[#E2E8F0] rounded-xl p-5 space-y-3 text-xs">
-                    <h3 className="text-sm font-extrabold text-[#3B006B]">Security Audit & WhatsApp Logs</h3>
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <h3 className="text-sm font-extrabold text-[#3B006B]">Security Audit & WhatsApp Logs</h3>
+                      <input
+                        value={logSearch}
+                        onChange={(e) => setLogSearch(e.target.value)}
+                        placeholder="Search logs..."
+                        className="px-2.5 py-1.5 rounded-lg border border-[#E2E8F0] text-xs w-40"
+                      />
+                    </div>
                     <div className="space-y-1.5 max-h-60 overflow-y-auto">
-                      {(analytics?.auditLogs || []).map((a: any) => (
+                      {(analytics?.auditLogs || [])
+                        .filter((a: any) => {
+                          const q = logSearch.trim().toLowerCase();
+                          return !q || String(a.action).toLowerCase().includes(q) || String(a.entity_type).toLowerCase().includes(q) || String(a.user_email || "").toLowerCase().includes(q);
+                        })
+                        .map((a: any) => (
                         <div key={a.id} className="p-2 rounded-lg bg-[#F8FAFC] border border-[#E2E8F0]">
                           <strong>{a.action}</strong> ({a.entity_type}) — {a.user_email || "system"}
                         </div>
                       ))}
-                      {waLogs.map((log) => (
+                      {waLogs
+                        .filter((log) => {
+                          const q = logSearch.trim().toLowerCase();
+                          return !q || String(log.context).toLowerCase().includes(q) || String(log.status).toLowerCase().includes(q);
+                        })
+                        .map((log) => (
                         <div key={log.id} className="p-2 rounded-lg bg-emerald-50 border border-emerald-200">
                           <strong>WA: {log.context}</strong> — {log.status}
                         </div>

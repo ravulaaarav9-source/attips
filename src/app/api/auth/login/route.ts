@@ -7,15 +7,16 @@ import { checkRateLimit, getClientIp } from "@/lib/rate-limit";
 export async function POST(req: NextRequest) {
   try {
     const body = await req.json();
-    const identifier = String(body.email || body.identifier || "").trim().toLowerCase();
+    const rawIdentifier = String(body.email || body.identifier || body.phone || "").trim();
+    const identifier = rawIdentifier.toLowerCase();
     const password = String(body.password || "");
 
     if (!identifier || !password) {
-      return jsonError("Email/phone and password are required", 400);
+      return jsonError("Phone number or email, and password are required", 400);
     }
 
     const ip = getClientIp(req);
-    const limit = checkRateLimit(`login:${ip}:${identifier}`, 12, 15 * 60 * 1000);
+    const limit = checkRateLimit(`login:${ip}:${identifier}`, 15, 15 * 60 * 1000);
     if (!limit.allowed) {
       return NextResponse.json(
         { error: "Too many login attempts. Please wait a few minutes and try again." },
@@ -23,7 +24,10 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    const user = await dbGet<{
+    const digits = rawIdentifier.replace(/\D/g, "");
+    const last10 = digits.length >= 10 ? digits.slice(-10) : digits;
+
+    let user = await dbGet<{
       id: string;
       email: string;
       phone: string | null;
@@ -34,13 +38,31 @@ export async function POST(req: NextRequest) {
     }>(
       `SELECT id, email, phone, full_name, password_hash, role, is_active
        FROM users
-       WHERE lower(email) = ? OR phone = ?`,
-      [identifier, identifier]
+       WHERE lower(email) = ? OR phone = ?
+       LIMIT 1`,
+      [identifier, rawIdentifier]
     );
 
-    if (!user || !verifyPassword(password, user.password_hash)) {
-      return jsonError("Invalid credentials", 401);
+    if (!user && digits.length >= 7) {
+      user = await dbGet(
+        `SELECT id, email, phone, full_name, password_hash, role, is_active
+         FROM users
+         WHERE REPLACE(REPLACE(REPLACE(REPLACE(COALESCE(phone, ''), ' ', ''), '-', ''), '+', ''), '(', '') = ?
+            OR REPLACE(REPLACE(REPLACE(REPLACE(COALESCE(phone, ''), ' ', ''), '-', ''), '+', ''), '(', '') LIKE ?
+         ORDER BY created_at DESC
+         LIMIT 1`,
+        [digits, `%${last10}`]
+      );
     }
+
+    if (!user) {
+      return jsonError("No account found with that phone number or email. Please check or create a new account.", 401);
+    }
+
+    if (!verifyPassword(password, user.password_hash)) {
+      return jsonError("Incorrect password. Please try again or ask Admin for a password reset.", 401);
+    }
+
     if (!asBool(user.is_active)) {
       return jsonError("This account has been deactivated by an administrator", 403);
     }
@@ -54,6 +76,7 @@ export async function POST(req: NextRequest) {
     });
 
     const res = NextResponse.json({
+      welcome_message: `Welcome back, ${user.full_name}!`,
       user: {
         id: user.id,
         email: user.email,

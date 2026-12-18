@@ -774,36 +774,60 @@ export function RoleExtraModules({
 
   if (mod === "tasks") {
     const canEdit = hasPermission("tasks", "edit");
+    const canManageTasks = hasPermission("tasks", "create");
     return (
       <div className="space-y-3">
         {tasks.map((t) => (
           <div key={t.id} className="bg-white border border-[#E5E8F0] rounded-2xl p-4 flex flex-wrap justify-between items-center gap-3 text-xs">
             <div>
               <div className="font-bold text-[#1A1D21]">{t.title}</div>
-              <div className="text-[#64748B]">Assigned to: {t.assigned_to_name} • Priority: {t.priority}</div>
+              <div className="text-[#64748B]">
+                Assigned to: {t.assigned_to_name || t.assigned_name || "Unassigned"} • Priority: {t.priority}
+              </div>
             </div>
-            <select
-              disabled={!canEdit}
-              value={t.status}
-              onChange={async (e) => {
-                const r = await fetch("/api/tasks", {
-                  method: "PATCH",
-                  headers: { "Content-Type": "application/json" },
-                  body: JSON.stringify({ id: t.id, status: e.target.value }),
-                });
-                if (r.ok) {
-                  showToast("Task updated");
-                  loadModuleData();
-                }
-              }}
-              className="px-3 py-1.5 rounded-xl border border-[#E5E8F0] bg-white font-bold"
-            >
-              <option value="pending">Pending</option>
-              <option value="in_progress">In Progress</option>
-              <option value="paused">Paused</option>
-              <option value="completed">Completed</option>
-              <option value="issue">Report Issue</option>
-            </select>
+            <div className="flex flex-wrap items-center gap-2">
+              {canManageTasks && (t.assigned_to || t.assigned_to_name) && (
+                <button
+                  type="button"
+                  onClick={async () => {
+                    const r = await fetch("/api/tasks", {
+                      method: "PATCH",
+                      headers: { "Content-Type": "application/json" },
+                      body: JSON.stringify({ id: t.id, assigned_to: null, status: "pending" }),
+                    });
+                    if (r.ok) {
+                      showToast("Pulled back task from employee");
+                      loadModuleData();
+                    }
+                  }}
+                  className="px-2.5 py-1.5 rounded-xl bg-amber-100 text-amber-800 font-extrabold cursor-pointer"
+                >
+                  Pull Back
+                </button>
+              )}
+              <select
+                disabled={!canEdit}
+                value={t.status}
+                onChange={async (e) => {
+                  const r = await fetch("/api/tasks", {
+                    method: "PATCH",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ id: t.id, status: e.target.value }),
+                  });
+                  if (r.ok) {
+                    showToast("Task updated");
+                    loadModuleData();
+                  }
+                }}
+                className="px-3 py-1.5 rounded-xl border border-[#E5E8F0] bg-white font-bold"
+              >
+                <option value="pending">Pending</option>
+                <option value="in_progress">In Progress</option>
+                <option value="paused">Paused</option>
+                <option value="completed">Completed</option>
+                <option value="issue">Report Issue</option>
+              </select>
+            </div>
           </div>
         ))}
         {tasks.length === 0 && <p className="text-xs text-[#64748B]">No tasks assigned.</p>}

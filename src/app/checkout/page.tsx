@@ -25,6 +25,8 @@ export default function CheckoutPage() {
   const [deliverySlot, setDeliverySlot] = useState("express");
   const [lat, setLat] = useState(16.788);
   const [lng, setLng] = useState(80.846);
+  const [gpsLoading, setGpsLoading] = useState(false);
+  const [gpsPinUrl, setGpsPinUrl] = useState<string | null>(null);
   const [promoCode, setPromoCode] = useState("");
   const [appliedPromo, setAppliedPromo] = useState<string>("");
   const [placing, setPlacing] = useState(false);
@@ -53,14 +55,56 @@ export default function CheckoutPage() {
   };
 
   const detectLocation = () => {
-    if (!navigator.geolocation) return showToast("Geolocation unavailable");
+    if (!navigator.geolocation) {
+      return showToast("GPS geolocation is not supported in this browser");
+    }
+    setGpsLoading(true);
     navigator.geolocation.getCurrentPosition(
-      (pos) => {
-        setLat(Number(pos.coords.latitude.toFixed(5)));
-        setLng(Number(pos.coords.longitude.toFixed(5)));
-        showToast("GPS pin updated");
+      async (pos) => {
+        const nextLat = Number(pos.coords.latitude.toFixed(6));
+        const nextLng = Number(pos.coords.longitude.toFixed(6));
+        setLat(nextLat);
+        setLng(nextLng);
+        setGpsPinUrl(`https://maps.google.com/?q=${nextLat},${nextLng}`);
+        try {
+          const controller = new AbortController();
+          const timer = setTimeout(() => controller.abort(), 5000);
+          const rev = await fetch(
+            `https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${nextLat}&lon=${nextLng}`,
+            { signal: controller.signal }
+          );
+          clearTimeout(timer);
+          if (rev.ok) {
+            const revData = await rev.json();
+            if (revData?.display_name) {
+              setAddress(revData.display_name);
+              showToast("Current GPS address filled automatically!");
+              setGpsLoading(false);
+              return;
+            }
+          }
+        } catch {
+          // Fallback to coordinates text below if reverse geocode fails
+        }
+        setAddress((prev) =>
+          prev.trim()
+            ? `${prev.trim()} (GPS: ${nextLat}, ${nextLng})`
+            : `GPS Location (${nextLat}, ${nextLng}) — add House/Flat No.`
+        );
+        showToast("Current GPS coordinates captured");
+        setGpsLoading(false);
       },
-      () => showToast("Using default city coordinates")
+      (err) => {
+        setGpsLoading(false);
+        if (err.code === 1) {
+          showToast("Location permission denied — please allow Location access in browser settings");
+        } else if (err.code === 3) {
+          showToast("GPS timed out — please move near a window or type address manually");
+        } else {
+          showToast("Unable to read GPS signal right now — please enter address manually");
+        }
+      },
+      { enableHighAccuracy: true, timeout: 10000, maximumAge: 60000 }
     );
   };
 
@@ -197,13 +241,22 @@ export default function CheckoutPage() {
                 <label className="text-xs font-bold">Delivery Address *</label>
                 <button
                   type="button"
+                  disabled={gpsLoading}
                   onClick={detectLocation}
-                  className="text-xs font-extrabold text-[#3B006B] inline-flex items-center gap-1 cursor-pointer"
+                  className="text-xs font-extrabold text-[#3B006B] inline-flex items-center gap-1 cursor-pointer disabled:opacity-60"
                 >
                   <MapPin className="w-3.5 h-3.5" />
-                  <span>Use Current GPS</span>
+                  <span>{gpsLoading ? "Detecting GPS..." : "Use Current GPS"}</span>
                 </button>
               </div>
+              {gpsPinUrl && (
+                <div className="mb-1.5 text-[11px] font-bold text-[#0C831F] flex items-center justify-between">
+                  <span>GPS Pin Captured ({lat}, {lng})</span>
+                  <a href={gpsPinUrl} target="_blank" rel="noopener noreferrer" className="underline text-[#3B006B]">
+                    View on Google Maps
+                  </a>
+                </div>
+              )}
               <textarea
                 required
                 rows={3}

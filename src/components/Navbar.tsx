@@ -78,13 +78,13 @@ export function Navbar() {
   return (
     <header className="sticky top-0 z-40 bg-white border-b border-[#E5E8F0] shadow-xs">
       {/* Main Clean Header */}
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 h-18 flex items-center justify-between gap-3 sm:gap-5">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 h-20 flex items-center justify-between gap-3 sm:gap-5">
         {/* Brand */}
         <Link href="/" className="flex items-center shrink-0">
           <img
             src="/assets/attips-logo.jpg"
             alt="attips — Everything at your Fingertips"
-            className="h-10 sm:h-11 w-auto object-contain"
+            className="h-12 sm:h-14 w-auto object-contain"
           />
         </Link>
 

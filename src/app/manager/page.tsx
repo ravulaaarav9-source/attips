@@ -125,6 +125,14 @@ function ManagerWorkspace() {
   }, [availableTabs, tab]);
 
   const riders = staff.filter((s) => s.role === "delivery");
+  const employees = staff.filter((s) => s.role === "employee");
+
+  const getEmployeeActiveCount = (userId: string) =>
+    orders.filter(
+      (o) =>
+        o.assigned_employee_id === userId &&
+        ["pending", "approved", "preparing"].includes(o.order_status)
+    ).length;
 
   const updateOrder = async (orderId: string, patch: Record<string, unknown>) => {
     const res = await fetch(`/api/orders/${orderId}`, {
@@ -330,7 +338,7 @@ function ManagerWorkspace() {
                 Items: {ord.items.map((i) => `${i.product_name} ×${i.quantity}`).join(", ")}
               </div>
 
-              <div className="grid sm:grid-cols-2 gap-3 pt-2 border-t border-[#E5E8F0]">
+              <div className="grid sm:grid-cols-3 gap-3 pt-2 border-t border-[#E5E8F0]">
                 <div>
                   <label className="block text-[11px] font-semibold mb-1">Order Status</label>
                   <select
@@ -347,6 +355,49 @@ function ManagerWorkspace() {
                     <option value="delivered">Delivered</option>
                     <option value="cancelled">Cancelled</option>
                   </select>
+                </div>
+
+                <div>
+                  <label className="block text-[11px] font-semibold mb-1">Assign Employee (Packing)</label>
+                  <div className="flex gap-1.5">
+                    <select
+                      disabled={!canEditOrders}
+                      value={ord.assigned_employee_id || ""}
+                      onChange={(e) =>
+                        updateOrder(ord.id, {
+                          assigned_employee_id: e.target.value || null,
+                          order_status:
+                            e.target.value && ord.order_status === "pending" ? "approved" : ord.order_status,
+                        })
+                      }
+                      className="flex-1 px-3 py-2 rounded-xl bg-white border border-[#E5E8F0] text-xs disabled:opacity-50"
+                    >
+                      <option value="">Unassigned</option>
+                      {employees.map((emp) => {
+                        const busyCount = getEmployeeActiveCount(emp.user_id);
+                        return (
+                          <option key={emp.user_id} value={emp.user_id}>
+                            {emp.full_name} {busyCount > 0 ? `(Busy: ${busyCount})` : "(Free)"}
+                          </option>
+                        );
+                      })}
+                    </select>
+                    {ord.assigned_employee_id && canEditOrders && (
+                      <button
+                        type="button"
+                        title="Pull back employee allotment if busy"
+                        onClick={() =>
+                          updateOrder(ord.id, {
+                            assigned_employee_id: null,
+                            order_status: ord.order_status === "preparing" ? "approved" : ord.order_status,
+                          })
+                        }
+                        className="px-2.5 py-2 rounded-xl bg-amber-100 text-amber-800 text-[11px] font-extrabold hover:bg-amber-200 whitespace-nowrap cursor-pointer"
+                      >
+                        Pull Back
+                      </button>
+                    )}
+                  </div>
                 </div>
 
                 <div>

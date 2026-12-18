@@ -20,6 +20,7 @@ export default function HomePage() {
     banners,
     testimonials,
     recentlyViewed,
+    user,
     lang,
     waLink,
   } = useStore();
@@ -37,6 +38,25 @@ export default function HomePage() {
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 py-6 space-y-10">
+      {user && (
+        <div className="rounded-2xl bg-gradient-to-r from-[#F3E8FF] via-[#FFF1F5] to-[#DCFCE7] border border-[#E5E8F0] px-5 py-3.5 flex flex-wrap items-center justify-between gap-3 shadow-2xs">
+          <div className="text-xs sm:text-sm font-bold text-[#1A1D21]">
+            👋 {lang === "te" ? "స్వాగతం" : "Welcome back"},{" "}
+            <span className="text-[#3B006B] font-black">{user.full_name}</span>!{" "}
+            <span className="font-medium text-[#475569]">
+              {lang === "te"
+                ? "ఈరోజు తాజా నిత్యావసరాలు ఆర్డర్ చేయండి."
+                : "Everything at your Fingertips — fast WhatsApp ordering & live tracking ready."}
+            </span>
+          </div>
+          <Link
+            href="/orders"
+            className="text-xs font-extrabold text-[#3B006B] hover:underline whitespace-nowrap"
+          >
+            My Orders & Wishlist →
+          </Link>
+        </div>
+      )}
       {settings.maintenance_mode && (
         <div className="rounded-2xl bg-amber-50 border border-amber-300 px-4 py-3 text-xs sm:text-sm font-bold text-amber-900 flex flex-wrap items-center justify-between gap-2">
           <span>

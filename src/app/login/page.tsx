@@ -30,7 +30,7 @@ export default function LoginPage() {
         return;
       }
       await refreshUser();
-      showToast(`Welcome back, ${data.user.full_name}`);
+      showToast(data.welcome_message || `Welcome back, ${data.user.full_name}!`);
       const role = data.user.role;
       if (role === "admin") router.push("/admin");
       else if (role === "manager") router.push("/manager");
@@ -61,12 +61,12 @@ export default function LoginPage() {
 
         <form onSubmit={handleSubmit} className="space-y-3.5">
           <div>
-            <label className="block text-xs font-bold mb-1">Email or Phone</label>
+            <label className="block text-xs font-bold mb-1">Mobile Number or Email</label>
             <input
               required
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              placeholder="you@example.com"
+              placeholder="10-digit Phone or Email"
               className="w-full px-4 py-2.5 rounded-xl bg-[#F4F6FB] border border-[#E5E8F0] text-sm"
             />
           </div>

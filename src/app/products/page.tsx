@@ -74,7 +74,6 @@ function ProductsContent() {
               ? "All Products"
               : categories.find((c) => c.slug === selectedCat)?.name || "Department"}
           </h1>
-          <p className="text-xs text-[#64748B]">{products.length} items available</p>
         </div>
 
         <div className="flex flex-wrap items-center gap-2.5">

@@ -10,16 +10,18 @@ export default function RegisterPage() {
   const router = useRouter();
   const { refreshUser, showToast } = useStore();
   const [fullName, setFullName] = useState("");
-  const [email, setEmail] = useState("");
   const [phone, setPhone] = useState("");
+  const [email, setEmail] = useState("");
   const [address, setAddress] = useState("");
   const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [existingAccount, setExistingAccount] = useState(false);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
+    setExistingAccount(false);
     setLoading(true);
     try {
       const res = await fetch("/api/auth/register", {
@@ -27,8 +29,8 @@ export default function RegisterPage() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           full_name: fullName,
-          email,
           phone,
+          email: email.trim() || undefined,
           default_address: address,
           password,
         }),
@@ -36,11 +38,12 @@ export default function RegisterPage() {
       const data = await res.json();
       if (!res.ok) {
         setError(data.error || "Could not register");
+        setExistingAccount(Boolean(data.existingAccount));
         return;
       }
       await refreshUser();
-      showToast("Account created!");
-      router.push("/products");
+      showToast(data.welcome_message || `Welcome to attips, ${fullName}!`);
+      router.push("/");
     } finally {
       setLoading(false);
     }
@@ -54,12 +57,17 @@ export default function RegisterPage() {
             <UserPlus className="w-5 h-5" />
           </div>
           <h1 className="text-2xl font-black text-[#1A1D21]">Create Account</h1>
-          <p className="text-xs text-[#64748B]">Faster WhatsApp orders & live tracking</p>
+          <p className="text-xs text-[#64748B]">Sign up with your mobile number — Email is optional</p>
         </div>
 
         {error && (
-          <div className="p-3 rounded-xl bg-red-50 border border-red-200 text-xs text-red-700 font-semibold">
-            {error}
+          <div className="p-3 rounded-xl bg-red-50 border border-red-200 text-xs text-red-700 font-semibold space-y-2">
+            <div>{error}</div>
+            {existingAccount && (
+              <Link href="/login" className="inline-block font-extrabold text-[#3B006B] underline">
+                Go to Sign In Page →
+              </Link>
+            )}
           </div>
         )}
 
@@ -73,23 +81,22 @@ export default function RegisterPage() {
           />
           <input
             required
-            type="email"
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-            placeholder="Email *"
+            value={phone}
+            onChange={(e) => setPhone(e.target.value)}
+            placeholder="Mobile Number (+91 98XXX XXXXX) *"
             className="w-full px-4 py-2.5 rounded-xl bg-[#F4F6FB] border border-[#E5E8F0] text-sm"
           />
           <input
-            required
-            value={phone}
-            onChange={(e) => setPhone(e.target.value)}
-            placeholder="Phone (+91 98XXX XXXXX) *"
+            type="email"
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            placeholder="Email Address (Optional)"
             className="w-full px-4 py-2.5 rounded-xl bg-[#F4F6FB] border border-[#E5E8F0] text-sm"
           />
           <input
             value={address}
             onChange={(e) => setAddress(e.target.value)}
-            placeholder="Default Delivery Address"
+            placeholder="Default Delivery Address (Optional)"
             className="w-full px-4 py-2.5 rounded-xl bg-[#F4F6FB] border border-[#E5E8F0] text-sm"
           />
           <input

@@ -9,7 +9,7 @@ const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 export async function POST(req: NextRequest) {
   try {
     const ip = getClientIp(req);
-    const limit = checkRateLimit(`register:${ip}`, 10, 15 * 60 * 1000);
+    const limit = checkRateLimit(`register:${ip}`, 15, 15 * 60 * 1000);
     if (!limit.allowed) {
       return NextResponse.json(
         { error: "Too many registration attempts. Please try again shortly." },
@@ -19,48 +19,101 @@ export async function POST(req: NextRequest) {
 
     const body = await req.json();
     const fullName = String(body.full_name || body.name || "").trim();
-    const email = String(body.email || "").trim().toLowerCase();
-    const phone = String(body.phone || "").trim();
+    const rawEmail = String(body.email || "").trim().toLowerCase();
+    const rawPhone = String(body.phone || "").trim();
     const password = String(body.password || "");
     const address = String(body.default_address || "").trim();
 
-    if (!fullName || !EMAIL_RE.test(email) || phone.length < 7 || password.length < 6) {
-      return jsonError("Valid name, email, phone, and a password (6+ characters) are required", 400);
+    const phoneDigits = rawPhone.replace(/\D/g, "");
+    const last10 = phoneDigits.length >= 10 ? phoneDigits.slice(-10) : phoneDigits;
+
+    if (!fullName || last10.length < 10 || password.length < 6) {
+      return jsonError("Full name, a valid 10-digit phone number, and a password (6+ characters) are required", 400);
     }
 
-    const existing = await dbGet("SELECT id FROM users WHERE lower(email) = ?", [email]);
-    if (existing) {
-      return jsonError("An account with this email already exists", 409);
+    if (rawEmail && !EMAIL_RE.test(rawEmail)) {
+      return jsonError("Please enter a valid email address or leave email blank", 400);
+    }
+
+    const normalizedPhone = phoneDigits.length === 10 ? `+91${phoneDigits}` : `+${phoneDigits}`;
+    const storedEmail = rawEmail || `${last10}@phone.attips.local`;
+
+    // Check existing user by phone digits OR email
+    const existingByPhone = await dbGet<{ id: string }>(
+      `SELECT id FROM users
+       WHERE REPLACE(REPLACE(REPLACE(REPLACE(COALESCE(phone, ''), ' ', ''), '-', ''), '+', ''), '(', '') LIKE ?
+       LIMIT 1`,
+      [`%${last10}`]
+    );
+    if (existingByPhone) {
+      return NextResponse.json(
+        {
+          error: "An account with this phone number already exists. Please sign in or ask Admin to reset your password.",
+          existingAccount: true,
+        },
+        { status: 409 }
+      );
+    }
+
+    const existingByEmail = await dbGet<{ id: string }>(
+      "SELECT id FROM users WHERE lower(email) = ? LIMIT 1",
+      [storedEmail]
+    );
+    if (existingByEmail) {
+      return NextResponse.json(
+        {
+          error: "An account with this email already exists. Please sign in instead.",
+          existingAccount: true,
+        },
+        { status: 409 }
+      );
     }
 
     const userId = uid();
-    const custId = uid();
     await dbRun(
       `INSERT INTO users (id, email, phone, full_name, password_hash, role, is_active)
        VALUES (?, ?, ?, ?, ?, 'customer', TRUE)`,
-      [userId, email, phone, fullName, hashPassword(password)]
+      [userId, storedEmail, normalizedPhone, fullName, hashPassword(password)]
     );
 
-    await dbRun(
-      `INSERT INTO customers (id, user_id, name, phone, email, default_address, total_orders)
-       VALUES (?, ?, ?, ?, ?, ?, 0)`,
-      [custId, userId, fullName, phone, email, address || null]
+    // Link existing guest customer record with same phone if present, else create one
+    const existingCustomer = await dbGet<{ id: string }>(
+      `SELECT id FROM customers
+       WHERE REPLACE(REPLACE(REPLACE(REPLACE(COALESCE(phone, ''), ' ', ''), '-', ''), '+', ''), '(', '') LIKE ?
+       LIMIT 1`,
+      [`%${last10}`]
     );
+
+    if (existingCustomer) {
+      await dbRun(
+        `UPDATE customers
+         SET user_id = ?, name = ?, phone = ?, email = COALESCE(?, email), default_address = COALESCE(?, default_address)
+         WHERE id = ?`,
+        [userId, fullName, normalizedPhone, rawEmail || null, address || null, existingCustomer.id]
+      );
+    } else {
+      await dbRun(
+        `INSERT INTO customers (id, user_id, name, phone, email, default_address, total_orders)
+         VALUES (?, ?, ?, ?, ?, ?, 0)`,
+        [uid(), userId, fullName, normalizedPhone, rawEmail || null, address || null]
+      );
+    }
 
     const token = signSessionToken({
       id: userId,
-      email,
-      phone,
+      email: storedEmail,
+      phone: normalizedPhone,
       full_name: fullName,
       role: "customer",
     });
 
     const res = NextResponse.json(
       {
+        welcome_message: `Welcome to attips, ${fullName}!`,
         user: {
           id: userId,
-          email,
-          phone,
+          email: storedEmail,
+          phone: normalizedPhone,
           full_name: fullName,
           role: "customer",
         },
@@ -70,6 +123,6 @@ export async function POST(req: NextRequest) {
     res.cookies.set(getSessionCookieConfig(token));
     return res;
   } catch {
-    return jsonError("Registration failed", 500);
+    return jsonError("Registration failed — please verify your details and try again", 500);
   }
 }

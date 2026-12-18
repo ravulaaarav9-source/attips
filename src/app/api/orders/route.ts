@@ -208,9 +208,13 @@ export async function POST(req: NextRequest) {
           throw new Error(`Minimum order amount is ₹${minOrderAmt}`);
         }
 
-        const customerRecord = await tx.get<{ id: string; is_blocked: boolean | number }>(
-          "SELECT id, is_blocked FROM customers WHERE phone = ? LIMIT 1",
-          [customerPhone]
+        const digits = customerPhone.replace(/\D/g, "");
+        const last10 = digits.length >= 10 ? digits.slice(-10) : digits;
+        const customerRecord = await tx.get<{ id: string; is_blocked: boolean | number; user_id: string | null }>(
+          `SELECT id, is_blocked, user_id FROM customers
+           WHERE REPLACE(REPLACE(REPLACE(REPLACE(COALESCE(phone, ''), ' ', ''), '-', ''), '+', ''), '(', '') LIKE ?
+           LIMIT 1`,
+          [`%${last10 || customerPhone}`]
         );
         if (customerRecord && asBool(customerRecord.is_blocked)) {
           throw new Error("This customer account is blocked. Please contact support.");

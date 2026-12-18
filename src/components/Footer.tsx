@@ -18,11 +18,11 @@ export function Footer() {
     <footer className="bg-[#1A1D21] text-white mt-16 pb-20 sm:pb-6">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 py-12 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8">
         <div className="space-y-4">
-          <div className="inline-block bg-white rounded-xl px-3 py-1.5 shadow-sm">
+          <div className="inline-block bg-white rounded-2xl px-4 py-2 shadow-sm">
             <img
               src="/assets/attips-logo.jpg"
               alt="attips — Everything at your Fingertips"
-              className="h-10 w-auto object-contain"
+              className="h-14 sm:h-16 w-auto object-contain"
             />
           </div>
           <p className="text-xs sm:text-sm text-white/75 leading-relaxed">
