@@ -306,7 +306,10 @@ function AdminWorkspace({ currentUser }: { currentUser: AuthUser }) {
     if (cbR.ok) setCabs((await cbR.json()).bookings || []);
     if (stR.ok) {
       const sd = await stR.json();
-      const sList = sd.staff || [];
+      const sList = (sd.staff || []).map((s: any) => ({
+        ...s,
+        id: s.user_id || s.id,
+      }));
       setStaff(sList);
       setPermissions(sd.permissions || []);
       const nonAdmin = sList.find((s: any) => s.role === "employee") || sList[0];
@@ -548,19 +551,18 @@ function AdminWorkspace({ currentUser }: { currentUser: AuthUser }) {
     role: string,
     moduleName: string,
     field: "can_view" | "can_create" | "can_edit" | "can_delete",
-    currentValue: number
+    currentValue: number | boolean
   ) => {
-    const existing = permissions.find((p) => p.role === role && p.module_name === moduleName);
+    const existing = permissions.find((p) => p.role === role && (p.module || p.module_name) === moduleName);
     if (!existing) return;
     const payload = {
-      role,
-      module_name: moduleName,
+      permission_id: existing.id,
       can_view: Boolean(field === "can_view" ? !currentValue : existing.can_view),
       can_create: Boolean(field === "can_create" ? !currentValue : existing.can_create),
       can_edit: Boolean(field === "can_edit" ? !currentValue : existing.can_edit),
       can_delete: Boolean(field === "can_delete" ? !currentValue : existing.can_delete),
     };
-    const res = await fetch("/api/admin/permissions", {
+    const res = await fetch("/api/admin/staff", {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(payload),
@@ -569,6 +571,9 @@ function AdminWorkspace({ currentUser }: { currentUser: AuthUser }) {
       showToast(`Updated ${role} permission`);
       await loadAll();
       await refreshUser();
+    } else {
+      const err = await res.json().catch(() => ({}));
+      showToast(err.error || "Could not update permission");
     }
   };
 
@@ -576,7 +581,7 @@ function AdminWorkspace({ currentUser }: { currentUser: AuthUser }) {
     const q = prodSearch.trim().toLowerCase();
     if (!q) return true;
     return (
-      p.name.toLowerCase().includes(q) ||
+      String(p.name || "").toLowerCase().includes(q) ||
       String(p.sku || "").toLowerCase().includes(q) ||
       String(p.brand || "").toLowerCase().includes(q) ||
       String(p.category_name || "").toLowerCase().includes(q)
@@ -588,9 +593,9 @@ function AdminWorkspace({ currentUser }: { currentUser: AuthUser }) {
     const q = orderSearch.trim().toLowerCase();
     if (!q) return true;
     return (
-      String(o.order_number).toLowerCase().includes(q) ||
-      String(o.customer_name).toLowerCase().includes(q) ||
-      String(o.customer_phone).toLowerCase().includes(q)
+      String(o.order_number || "").toLowerCase().includes(q) ||
+      String(o.customer_name || "").toLowerCase().includes(q) ||
+      String(o.customer_phone || "").toLowerCase().includes(q)
     );
   });
 
@@ -2163,9 +2168,9 @@ function AdminWorkspace({ currentUser }: { currentUser: AuthUser }) {
                         })
                         .map((c) => (
                         <tr key={c.id} className="border-t border-[#E2E8F0]">
-                          <td className="p-3.5 font-bold">{c.booking_number}</td>
+                          <td className="p-3.5 font-bold">{c.booking_code || c.booking_number}</td>
                           <td className="p-3.5">{c.customer_name} ({c.customer_phone})</td>
-                          <td className="p-3.5">{c.pickup_location} → {c.drop_location}</td>
+                          <td className="p-3.5">{c.pickup_location} → {c.destination || c.drop_location}</td>
                           <td className="p-3.5">
                             <select
                               value={c.status}
@@ -2186,12 +2191,17 @@ function AdminWorkspace({ currentUser }: { currentUser: AuthUser }) {
                           </td>
                           <td className="p-3.5">
                             <select
-                              value={c.assigned_driver_id || ""}
+                              value={deliveryRiders.find((d) => d.full_name === c.driver_name)?.id || ""}
                               onChange={async (e) => {
+                                const rider = deliveryRiders.find((d) => d.id === e.target.value);
                                 await fetch(`/api/cabs/${c.id}`, {
                                   method: "PATCH",
                                   headers: { "Content-Type": "application/json" },
-                                  body: JSON.stringify({ assigned_driver_id: e.target.value || null }),
+                                  body: JSON.stringify({
+                                    driver_name: rider?.full_name || null,
+                                    driver_phone: rider?.phone || null,
+                                    status: rider ? "driver_assigned" : "requested",
+                                  }),
                                 });
                                 loadAll();
                               }}
@@ -2698,28 +2708,32 @@ function AdminWorkspace({ currentUser }: { currentUser: AuthUser }) {
                           .filter((p) => {
                             if (permRoleFilter !== "all" && p.role !== permRoleFilter) return false;
                             const q = permSearch.trim().toLowerCase();
-                            const label = (MODULE_LABELS[p.module_name] || p.module_name).toLowerCase();
-                            return !q || label.includes(q) || String(p.role).toLowerCase().includes(q);
+                            const modKey = String(p.module || p.module_name || "");
+                            const label = String(MODULE_LABELS[modKey] || modKey).toLowerCase();
+                            return !q || label.includes(q) || String(p.role || "").toLowerCase().includes(q);
                           })
-                          .map((p) => (
-                            <tr key={`${p.role}-${p.module_name}`} className="border-t border-[#E2E8F0]">
-                              <td className="p-3 font-bold uppercase text-[#3B006B]">{p.role}</td>
-                              <td className="p-3 font-semibold">{MODULE_LABELS[p.module_name] || p.module_name}</td>
-                              {(["can_view", "can_create", "can_edit", "can_delete"] as const).map((field) => (
-                                <td key={field} className="p-3">
-                                  <button
-                                    type="button"
-                                    onClick={() => togglePermission(p.role, p.module_name, field, p[field])}
-                                    className={`px-3 py-1 rounded-full text-[11px] font-bold cursor-pointer ${
-                                      p[field] ? "bg-emerald-100 text-emerald-800" : "bg-slate-100 text-slate-500"
-                                    }`}
-                                  >
-                                    {p[field] ? "YES" : "NO"}
-                                  </button>
-                                </td>
-                              ))}
-                            </tr>
-                          ))}
+                          .map((p) => {
+                            const modKey = String(p.module || p.module_name || "");
+                            return (
+                              <tr key={`${p.role}-${modKey}`} className="border-t border-[#E2E8F0]">
+                                <td className="p-3 font-bold uppercase text-[#3B006B]">{p.role}</td>
+                                <td className="p-3 font-semibold">{MODULE_LABELS[modKey] || modKey}</td>
+                                {(["can_view", "can_create", "can_edit", "can_delete"] as const).map((field) => (
+                                  <td key={field} className="p-3">
+                                    <button
+                                      type="button"
+                                      onClick={() => togglePermission(p.role, modKey, field, p[field])}
+                                      className={`px-3 py-1 rounded-full text-[11px] font-bold cursor-pointer ${
+                                        p[field] ? "bg-emerald-100 text-emerald-800" : "bg-slate-100 text-slate-500"
+                                      }`}
+                                    >
+                                      {p[field] ? "YES" : "NO"}
+                                    </button>
+                                  </td>
+                                ))}
+                              </tr>
+                            );
+                          })}
                       </tbody>
                     </table>
                   </div>
