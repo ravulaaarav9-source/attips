@@ -1,10 +1,11 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { CheckCircle2, MapPin, MessageCircle, Phone, RefreshCw, Truck } from "lucide-react";
+import { CheckCircle2, MapPin, MessageCircle, Phone, Truck } from "lucide-react";
 import { PortalGate } from "@/components/PortalGate";
 import { getExtraRoleTabs, RoleExtraModules } from "@/components/RoleExtraModules";
-import { useStore } from "@/context/StoreContext";
+import { StaffPortalShell, type PortalNavItem } from "@/components/StaffPortalShell";
+import { useStore, type AuthUser } from "@/context/StoreContext";
 
 interface DeliveryOrder {
   id: string;
@@ -19,7 +20,7 @@ interface DeliveryOrder {
   items: Array<{ product_name: string; unit: string; quantity: number; line_total: number }>;
 }
 
-function DeliveryWorkspace() {
+function DeliveryWorkspace({ user }: { user: AuthUser }) {
   const { showToast, waLink, hasPermission, refreshUser } = useStore();
   const [tab, setTab] = useState<string>("active");
   const [orders, setOrders] = useState<DeliveryOrder[]>([]);
@@ -69,13 +70,13 @@ function DeliveryWorkspace() {
   const historyDeliveries = orders.filter((o) => o.order_status === "delivered");
 
   const extraTabs = getExtraRoleTabs(hasPermission, ["deliveries", "orders"]);
-  const baseTabs = canViewDeliveries
+  const baseTabs: PortalNavItem[] = canViewDeliveries
     ? [
-        { id: "active", label: `Assigned Deliveries (${activeDeliveries.length})` },
-        { id: "history", label: `Delivery History (${historyDeliveries.length})` },
+        { id: "active", label: `Assigned Deliveries (${activeDeliveries.length})`, icon: Truck },
+        { id: "history", label: `Delivery History (${historyDeliveries.length})`, icon: CheckCircle2 },
       ]
     : [];
-  const availableTabs = [...baseTabs, ...extraTabs];
+  const availableTabs: PortalNavItem[] = [...baseTabs, ...extraTabs];
 
   useEffect(() => {
     if (availableTabs.length > 0 && !availableTabs.some((t) => t.id === tab)) {
@@ -84,32 +85,15 @@ function DeliveryWorkspace() {
   }, [availableTabs, tab]);
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex flex-wrap gap-2">
-          {availableTabs.map((t) => (
-            <button
-              key={t.id}
-              onClick={() => setTab(t.id)}
-              className={`px-4 py-2 rounded-full text-xs font-bold cursor-pointer ${
-                tab === t.id
-                  ? "bg-[#3B006B] text-[#FFFFFF]"
-                  : "bg-white border border-[#E5E8F0]"
-              }`}
-            >
-              {t.label}
-            </button>
-          ))}
-        </div>
-
-        <button
-          onClick={loadDeliveries}
-          className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-white border border-[#E5E8F0] text-xs font-semibold cursor-pointer"
-        >
-          <RefreshCw className="w-3.5 h-3.5" />
-          <span>Sync Dispatch</span>
-        </button>
-      </div>
+    <StaffPortalShell
+      user={user}
+      portalTitle="Delivery Partner Portal"
+      portalSubtitle="Welcome to attips Delivery Hub • Track assigned dispatches, navigate & update delivery status"
+      navItems={availableTabs}
+      activeTab={tab}
+      onSelectTab={setTab}
+      onRefresh={loadDeliveries}
+    >
 
       {availableTabs.length === 0 && (
         <div className="p-10 rounded-3xl bg-white border border-[#E5E8F0] text-center text-sm text-[#64748B]">
@@ -215,6 +199,15 @@ function DeliveryWorkspace() {
 
                   <div className="flex flex-wrap gap-2 pt-2 border-t border-[#E5E8F0]">
                     <a
+                      href={`https://maps.google.com/?q=${encodeURIComponent(ord.delivery_address)}`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#F3E8FF] text-[#3B006B] text-xs font-bold"
+                    >
+                      <MapPin className="w-3.5 h-3.5" />
+                      <span>Navigate Maps</span>
+                    </a>
+                    <a
                       href={customerWa}
                       target="_blank"
                       rel="noopener noreferrer"
@@ -266,18 +259,19 @@ function DeliveryWorkspace() {
       )}
 
       <RoleExtraModules activeTab={tab} refreshSignal={refreshTick} />
-    </div>
+    </StaffPortalShell>
   );
 }
 
 export default function DeliveryPage() {
   return (
     <PortalGate
+      bare
       allowedRoles={["delivery", "admin"]}
       title="Delivery Partner Portal"
       subtitle="Assigned deliveries, WhatsApp customer contact, and delivery status updates"
     >
-      {() => <DeliveryWorkspace />}
+      {(u) => <DeliveryWorkspace user={u} />}
     </PortalGate>
   );
 }

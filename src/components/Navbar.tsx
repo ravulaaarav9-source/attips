@@ -71,7 +71,12 @@ export function Navbar() {
       ? "/delivery"
       : "/orders";
 
-  if (pathname?.startsWith("/admin")) {
+  if (
+    pathname?.startsWith("/admin") ||
+    pathname?.startsWith("/manager") ||
+    pathname?.startsWith("/employee") ||
+    pathname?.startsWith("/delivery")
+  ) {
     return null;
   }
 

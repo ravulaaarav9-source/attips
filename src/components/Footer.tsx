@@ -10,7 +10,12 @@ export function Footer() {
   const { settings, categories, waLink } = useStore();
   const brandName = (settings.store_name || "attips").toLowerCase();
 
-  if (pathname?.startsWith("/admin")) {
+  if (
+    pathname?.startsWith("/admin") ||
+    pathname?.startsWith("/manager") ||
+    pathname?.startsWith("/employee") ||
+    pathname?.startsWith("/delivery")
+  ) {
     return null;
   }
 

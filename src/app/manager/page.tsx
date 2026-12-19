@@ -1,10 +1,11 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { Download, Eye, EyeOff, RefreshCw, TrendingUp, Users } from "lucide-react";
+import { BarChart3, Boxes, Car, ClipboardList, Download, Eye, EyeOff, TrendingUp, Users } from "lucide-react";
 import { PortalGate } from "@/components/PortalGate";
 import { getExtraRoleTabs, RoleExtraModules } from "@/components/RoleExtraModules";
-import { useStore } from "@/context/StoreContext";
+import { StaffPortalShell, type PortalNavItem } from "@/components/StaffPortalShell";
+import { useStore, type AuthUser } from "@/context/StoreContext";
 
 interface StaffMember {
   user_id: string;
@@ -56,7 +57,7 @@ interface CabRow {
   driver_phone: string | null;
 }
 
-function ManagerWorkspace() {
+function ManagerWorkspace({ user }: { user: AuthUser }) {
   const { showToast, hasPermission, refreshUser, refreshStorefront } = useStore();
   const [tab, setTab] = useState<string>("orders");
   const [orders, setOrders] = useState<ManagerOrder[]>([]);
@@ -66,6 +67,8 @@ function ManagerWorkspace() {
   const [analyticsData, setAnalyticsData] = useState<any>(null);
   const [dailyStats, setDailyStats] = useState({ revenue: 0, orders: 0 });
   const [stockDraft, setStockDraft] = useState<Record<string, number>>({});
+  const [orderSearch, setOrderSearch] = useState("");
+  const [invSearch, setInvSearch] = useState("");
   const [refreshTick, setRefreshTick] = useState(0);
 
   const canViewOrders = hasPermission("orders", "view");
@@ -110,13 +113,14 @@ function ManagerWorkspace() {
   }, [loadAll]);
 
   const extraTabs = getExtraRoleTabs(hasPermission, ["orders", "inventory", "products", "staff", "cabs", "deliveries"]);
-  const baseTabs = [
-    ...(canViewOrders ? [{ id: "orders", label: `Orders & Dispatch (${orders.length})` }] : []),
-    ...(canViewInv ? [{ id: "inventory", label: `Stock & Visibility (${products.length})` }] : []),
-    ...(canViewStaff ? [{ id: "staff", label: `Team Monitor (${staff.length})` }] : []),
-    ...(canViewCabs ? [{ id: "cabs", label: `Cab Dispatch (${cabs.length})` }] : []),
+  const baseTabs: PortalNavItem[] = [
+    ...(canViewAnalytics ? [{ id: "overview", label: "Overview & KPIs", icon: BarChart3 }] : []),
+    ...(canViewOrders ? [{ id: "orders", label: `Orders & Dispatch (${orders.length})`, icon: ClipboardList }] : []),
+    ...(canViewInv ? [{ id: "inventory", label: `Stock & Visibility (${products.length})`, icon: Boxes }] : []),
+    ...(canViewStaff ? [{ id: "staff", label: `Team Monitor (${staff.length})`, icon: Users }] : []),
+    ...(canViewCabs ? [{ id: "cabs", label: `Cab Dispatch (${cabs.length})`, icon: Car }] : []),
   ];
-  const availableTabs = [...baseTabs, ...extraTabs];
+  const availableTabs: PortalNavItem[] = [...baseTabs, ...extraTabs];
 
   useEffect(() => {
     if (availableTabs.length > 0 && !availableTabs.some((t) => t.id === tab)) {
@@ -193,9 +197,17 @@ function ManagerWorkspace() {
   };
 
   return (
-    <div className="space-y-6">
+    <StaffPortalShell
+      user={user}
+      portalTitle="Manager Operations Portal"
+      portalSubtitle="Welcome to attips Manager Portal • Assign employees, pull back busy tasks & track store operations"
+      navItems={availableTabs}
+      activeTab={tab}
+      onSelectTab={setTab}
+      onRefresh={loadAll}
+    >
       {/* Daily KPI Bar */}
-      {canViewAnalytics && (
+      {canViewAnalytics && (tab === "overview" || tab === "orders") && (
         <div className="space-y-4">
           <div className="grid sm:grid-cols-4 gap-4">
             <div className="bg-[#FFFFFF] border border-[#E5E8F0] rounded-2xl p-5">
@@ -260,32 +272,6 @@ function ManagerWorkspace() {
         </div>
       )}
 
-      {/* Tabs */}
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex flex-wrap gap-2">
-          {availableTabs.map((t) => (
-            <button
-              key={t.id}
-              onClick={() => setTab(t.id)}
-              className={`px-4 py-2 rounded-full text-xs font-bold cursor-pointer ${
-                tab === t.id
-                  ? "bg-[#3B006B] text-[#FFFFFF]"
-                  : "bg-white border border-[#E5E8F0] text-[#1A1D21]"
-              }`}
-            >
-              {t.label}
-            </button>
-          ))}
-        </div>
-        <button
-          onClick={loadAll}
-          className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-white border border-[#E5E8F0] text-xs font-semibold cursor-pointer"
-        >
-          <RefreshCw className="w-3.5 h-3.5" />
-          <span>Refresh</span>
-        </button>
-      </div>
-
       {availableTabs.length === 0 && (
         <div className="p-10 rounded-3xl bg-white border border-[#E5E8F0] text-center text-sm text-[#64748B]">
           No modules are currently enabled for your role in the Role Permissions Matrix.
@@ -294,7 +280,25 @@ function ManagerWorkspace() {
 
       {tab === "orders" && (
         <div className="space-y-4">
-          {orders.map((ord) => (
+          <div className="bg-white border border-[#E5E8F0] rounded-2xl p-3.5">
+            <input
+              value={orderSearch}
+              onChange={(e) => setOrderSearch(e.target.value)}
+              placeholder="Search orders by order #, customer name, phone..."
+              className="w-full sm:w-80 px-3.5 py-2 rounded-xl border border-[#E5E8F0] text-xs"
+            />
+          </div>
+          {orders
+            .filter((ord) => {
+              const q = orderSearch.trim().toLowerCase();
+              return (
+                !q ||
+                String(ord.order_number || "").toLowerCase().includes(q) ||
+                String(ord.customer_name || "").toLowerCase().includes(q) ||
+                String(ord.customer_phone || "").toLowerCase().includes(q)
+              );
+            })
+            .map((ord) => (
             <div key={ord.id} className="bg-[#FFFFFF] border border-[#E5E8F0] rounded-2xl p-5 space-y-4">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div>
@@ -423,7 +427,16 @@ function ManagerWorkspace() {
       )}
 
       {tab === "inventory" && (
-        <div className="bg-[#FFFFFF] border border-[#E5E8F0] rounded-3xl overflow-x-auto">
+        <div className="bg-[#FFFFFF] border border-[#E5E8F0] rounded-3xl overflow-hidden">
+          <div className="p-4 border-b border-[#E5E8F0]">
+            <input
+              value={invSearch}
+              onChange={(e) => setInvSearch(e.target.value)}
+              placeholder="Search products or categories..."
+              className="w-full sm:w-72 px-3.5 py-2 rounded-xl border border-[#E5E8F0] text-xs"
+            />
+          </div>
+          <div className="overflow-x-auto">
           <table className="w-full text-left text-xs">
             <thead className="bg-[#F4F6FB] text-[#3B006B] uppercase">
               <tr>
@@ -436,7 +449,16 @@ function ManagerWorkspace() {
               </tr>
             </thead>
             <tbody>
-              {products.map((p) => (
+              {products
+                .filter((p) => {
+                  const q = invSearch.trim().toLowerCase();
+                  return (
+                    !q ||
+                    String(p.name || "").toLowerCase().includes(q) ||
+                    String(p.category_name || "").toLowerCase().includes(q)
+                  );
+                })
+                .map((p) => (
                 <tr key={p.id} className="border-t border-[#E5E8F0]">
                   <td className="p-4 font-semibold">
                     {p.name} ({p.unit})
@@ -478,6 +500,7 @@ function ManagerWorkspace() {
               ))}
             </tbody>
           </table>
+          </div>
         </div>
       )}
 
@@ -539,18 +562,19 @@ function ManagerWorkspace() {
       )}
 
       <RoleExtraModules activeTab={tab} refreshSignal={refreshTick} />
-    </div>
+    </StaffPortalShell>
   );
 }
 
 export default function ManagerPage() {
   return (
     <PortalGate
+      bare
       allowedRoles={["manager", "admin"]}
       title="Manager Operations Dashboard"
       subtitle="Order approval, team assignment, delivery monitoring, and inventory control"
     >
-      {() => <ManagerWorkspace />}
+      {(u) => <ManagerWorkspace user={u} />}
     </PortalGate>
   );
 }

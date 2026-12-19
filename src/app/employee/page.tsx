@@ -1,10 +1,11 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { CheckCircle2, ClipboardList, Eye, EyeOff, Package, RefreshCw } from "lucide-react";
+import { Boxes, CheckCircle2, ClipboardList, Eye, EyeOff, Package } from "lucide-react";
 import { PortalGate } from "@/components/PortalGate";
 import { getExtraRoleTabs, RoleExtraModules } from "@/components/RoleExtraModules";
-import { useStore } from "@/context/StoreContext";
+import { StaffPortalShell, type PortalNavItem } from "@/components/StaffPortalShell";
+import { useStore, type AuthUser } from "@/context/StoreContext";
 
 interface AssignedOrder {
   id: string;
@@ -27,7 +28,7 @@ interface InvItem {
   warehouse_aisle: string;
 }
 
-function EmployeeWorkspace() {
+function EmployeeWorkspace({ user }: { user: AuthUser }) {
   const { showToast, hasPermission, refreshUser, refreshStorefront } = useStore();
   const [tab, setTab] = useState<string>("tasks");
   const [orders, setOrders] = useState<AssignedOrder[]>([]);
@@ -147,12 +148,12 @@ function EmployeeWorkspace() {
   );
 
   const extraTabs = getExtraRoleTabs(hasPermission, ["orders", "inventory"]);
-  const baseTabs = [
-    ...(canViewOrders ? [{ id: "tasks", label: `Assigned Orders (${activeTasks.length})` }] : []),
-    ...(canViewInv ? [{ id: "inventory", label: `Stock & Availability (${inventory.length})` }] : []),
-    ...(canViewOrders ? [{ id: "history", label: `Work History (${completedHistory.length})` }] : []),
+  const baseTabs: PortalNavItem[] = [
+    ...(canViewOrders ? [{ id: "tasks", label: `Assigned Orders (${activeTasks.length})`, icon: ClipboardList }] : []),
+    ...(canViewInv ? [{ id: "inventory", label: `Stock & Availability (${inventory.length})`, icon: Boxes }] : []),
+    ...(canViewOrders ? [{ id: "history", label: `Work History (${completedHistory.length})`, icon: CheckCircle2 }] : []),
   ];
-  const availableTabs = [...baseTabs, ...extraTabs];
+  const availableTabs: PortalNavItem[] = [...baseTabs, ...extraTabs];
 
   useEffect(() => {
     if (availableTabs.length > 0 && !availableTabs.some((t) => t.id === tab)) {
@@ -161,7 +162,15 @@ function EmployeeWorkspace() {
   }, [availableTabs, tab]);
 
   return (
-    <div className="space-y-6">
+    <StaffPortalShell
+      user={user}
+      portalTitle="Employee Fulfillment Portal"
+      portalSubtitle="Welcome to attips Employee Workspace • Clock in/out, pack assigned orders & manage stock"
+      navItems={availableTabs}
+      activeTab={tab}
+      onSelectTab={setTab}
+      onRefresh={loadData}
+    >
       {/* Staff Attendance & Shift Punch Bar */}
       <div className="bg-white border border-[#E5E8F0] rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3">
         <div>
@@ -204,31 +213,6 @@ function EmployeeWorkspace() {
             Request Leave
           </button>
         </div>
-      </div>
-
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex flex-wrap gap-2">
-          {availableTabs.map((t) => (
-            <button
-              key={t.id}
-              onClick={() => setTab(t.id)}
-              className={`px-4 py-2 rounded-full text-xs font-bold cursor-pointer ${
-                tab === t.id
-                  ? "bg-[#3B006B] text-[#FFFFFF]"
-                  : "bg-white border border-[#E5E8F0] text-[#1A1D21]"
-              }`}
-            >
-              {t.label}
-            </button>
-          ))}
-        </div>
-        <button
-          onClick={loadData}
-          className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-white border border-[#E5E8F0] text-xs font-semibold cursor-pointer"
-        >
-          <RefreshCw className="w-3.5 h-3.5" />
-          <span>Refresh</span>
-        </button>
       </div>
 
       {availableTabs.length === 0 && (
@@ -430,18 +414,19 @@ function EmployeeWorkspace() {
       )}
 
       <RoleExtraModules activeTab={tab} refreshSignal={refreshTick} />
-    </div>
+    </StaffPortalShell>
   );
 }
 
 export default function EmployeePage() {
   return (
     <PortalGate
+      bare
       allowedRoles={["employee", "admin"]}
       title="Employee Fulfillment Dashboard"
       subtitle="Order preparation, packing status, and warehouse stock verification"
     >
-      {() => <EmployeeWorkspace />}
+      {(u) => <EmployeeWorkspace user={u} />}
     </PortalGate>
   );
 }
